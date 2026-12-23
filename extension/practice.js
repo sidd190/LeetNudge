@@ -55,6 +55,30 @@ export function recordAttempt(history, problem, status, note, date = new Date())
   };
 }
 
+const reviewIntervals = [1, 3, 7, 14, 30];
+const oneDay = 86_400_000;
+
+export function reviewDueAt(item) {
+  return item.status === "revisit"
+    ? item.review?.dueAt ?? Date.parse(item.updatedAt) + oneDay
+    : Infinity;
+}
+
 export function dueForReview(item, now = Date.now()) {
-  return item.status === "revisit" && now - Date.parse(item.updatedAt) >= 86_400_000;
+  return now >= reviewDueAt(item);
+}
+
+export function rateReview(history, slug, recalled, now = new Date()) {
+  const item = Object.hasOwn(history, slug) ? history[slug] : undefined;
+  if (!item || !dueForReview(item, now.getTime())) return null;
+  const level = recalled ? Math.min((item.review?.level ?? 0) + 1, reviewIntervals.length - 1) : 0;
+  const dueAt = now.getTime() + reviewIntervals[level] * oneDay;
+  return {
+    ...history,
+    [slug]: {
+      ...item,
+      days: [...new Set([...item.days, dayKey(now)])],
+      review: { level, dueAt }
+    }
+  };
 }

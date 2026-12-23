@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve } from "node:path";
 import { chromium } from "playwright";
 
-const staticSite = new Set(["index.html", "site.css", "demo.js", "mark.png"]);
+const staticSite = new Set(["index.html", "site.css", "demo.js", "mark.png", "_trace/trace.js", "_trace/trace-view.js", "_trace/trace.css"]);
 const mimeTypes = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".png": "image/png" };
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname;
@@ -37,13 +37,20 @@ try {
   for (const width of [360, 1440]) {
     await site.setViewportSize({ width, height: 900 });
     await site.goto(siteUrl);
-    assert.match(await site.locator("h1").innerText(), /Work the\s+problem/);
+    assert.match(await site.locator("h1").innerText(), /Think through\s+the\s+next step/);
     assert.equal(await site.evaluate(() => document.documentElement.scrollWidth === window.innerWidth), true);
-    await site.getByRole("button", { name: "Trace" }).click();
-    assert.match(await site.locator("#demo-hint").innerText(), /previous step/);
-    await site.getByRole("button", { name: "Plan" }).press("Enter");
-    assert.match(await site.locator("#demo-hint").innerText(), /remember each/);
+    await site.getByRole("button", { name: "Report a pair" }).click();
+    assert.match(await site.locator('[data-trace="feedback"]').innerText(), /already stored/);
+    await site.getByRole("button", { name: "Store value" }).press("Enter");
+    assert.match(await site.locator('[data-trace="feedback"]').innerText(), /is absent/);
+    await site.getByRole("button", { name: "Next step" }).press("Enter");
+    await site.getByRole("button", { name: "Report a pair" }).click();
+    assert.equal(await site.locator('[data-trace="values"] .matched').count(), 2);
     if (screenshotDir) await site.screenshot({ path: resolve(screenshotDir, `landing-${width}.png`), fullPage: true });
+    await site.getByRole("button", { name: "Show takeaway" }).click();
+    assert.match(await site.locator('[data-trace="feedback"]').innerText(), /before inserting/);
+    await site.getByRole("button", { name: "New example" }).click();
+    assert.match(await site.locator('[data-trace="progress"]').innerText(), /Step 1/);
     await site.getByRole("link", { name: "Install for Chrome" }).click();
     assert.match(site.url(), /#installation$/);
   }
@@ -65,24 +72,44 @@ try {
   await worker.evaluate((id) => chrome.tabs.update(id, { active: true }).then(() => undefined), exerciseTab.id);
   await panel.getByRole("heading", { name: "two sum", exact: true }).waitFor();
   assert.equal(await panel.evaluate(() => document.documentElement.scrollWidth === window.innerWidth), true);
-  assert.equal(await panel.getByRole("button", { name: /Trace/ }).isDisabled(), true);
+  assert.equal(await panel.getByRole("button", { name: "02 Trace", exact: true }).isDisabled(), true);
   await panel.getByRole("button", { name: /Notice/ }).click();
-  await panel.getByRole("button", { name: /Trace/ }).click();
+  await panel.getByRole("button", { name: "02 Trace", exact: true }).click();
   assert.match(await panel.locator("#hint").innerText(), /when you reach 6/i);
+  await panel.getByRole("button", { name: "Try a worked trace" }).click();
+  await panel.getByRole("heading", { name: "Trace lab", exact: true }).waitFor();
+  await panel.getByRole("combobox", { name: "Pattern" }).selectOption("stack");
+  await panel.getByRole("button", { name: "Push" }).click();
+  assert.match(await panel.locator('[data-trace="feedback"]').innerText(), /opening bracket/);
+  if (screenshotDir) await panel.screenshot({ path: resolve(screenshotDir, "trace-lab-360.png") });
+  await panel.getByRole("button", { name: "Practice", exact: true }).click();
+
   const attempt = panel.getByRole("textbox", { name: "Your attempt" });
   await attempt.fill("Store values already seen.");
   if (screenshotDir) await panel.screenshot({ path: resolve(screenshotDir, "extension-360.png") });
   await panel.getByRole("button", { name: "Revisit later" }).click();
-  await panel.getByRole("status").getByText("Saved for review in 24 hours.").waitFor();
+  await panel.locator("#status").getByText("Saved for review in 24 hours.").waitFor();
   await panel.getByRole("button", { name: "Journal" }).click();
   assert.match(await panel.locator("#stats").innerText(), /1-day streak/);
   await panel.getByText("Store values already seen.").waitFor();
   if (screenshotDir) await panel.screenshot({ path: resolve(screenshotDir, "journal-360.png") });
+  await worker.evaluate(async () => {
+    const { history } = await chrome.storage.local.get("history");
+    history["two-sum"].updatedAt = new Date(Date.now() - 90_000_000).toISOString();
+    await chrome.storage.local.set({ history });
+  });
+  await panel.getByText("Recall the approach, then check").click();
+  await panel.getByRole("button", { name: "I recalled it" }).click();
+  await panel.getByText(/Next review:/).waitFor();
+  const reviewed = await worker.evaluate(async () => (await chrome.storage.local.get("history")).history["two-sum"].review);
+  assert.equal(reviewed.level, 1);
+  assert.ok(reviewed.dueAt > Date.now() + 2 * 86_400_000);
+
 
   await panel.getByRole("button", { name: "Settings" }).click();
   await panel.getByRole("combobox", { name: "Time on this device" }).selectOption("18");
   await panel.getByRole("button", { name: "Save settings" }).click();
-  await panel.getByRole("status").getByText("Settings saved.", { exact: true }).waitFor();
+  await panel.locator("#status").getByText("Settings saved.", { exact: true }).waitFor();
   const nextAlarm = await worker.evaluate(() => chrome.alarms.get("leetnudge-reminder"));
   assert.ok(nextAlarm.scheduledTime > Date.now());
   assert.equal(new Date(nextAlarm.scheduledTime).getHours(), 18);

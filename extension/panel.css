@@ -1,12 +1,12 @@
 :root {
   color-scheme: light;
-  --ink: #1f2a25;
-  --paper: #eaf1e7;
-  --sheet: #f7faf3;
-  --edge: #8c9d8f;
-  --muted: #47594e;
-  --mark: #cfed96;
-  --accent: #2d493b;
+  --ink: #172037;
+  --paper: #ecf0f6;
+  --sheet: #fafcff;
+  --edge: #8390a6;
+  --muted: #40506b;
+  --mark: #f4e478;
+  --accent: #354669;
   font: 16px/1.5 system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -19,12 +19,12 @@ button, select { min-height: 42px; padding: .4rem .65rem; }
 button { cursor: pointer; transition: background .15s ease, border-color .15s ease; }
 button:disabled { cursor: wait; opacity: .63; }
 button:hover:not(:disabled) { background: var(--mark); border-color: var(--accent); }
-:focus-visible { outline: 2px solid #395a2c; outline-offset: 3px; }
+:focus-visible { outline: 2px solid #253e74; outline-offset: 3px; }
 ::selection { background: var(--mark); color: var(--ink); }
 .topbar { padding: .8rem 1rem 0; background: var(--ink); color: var(--sheet); }
 .brand { display: inline-flex; align-items: center; gap: .35rem; font-weight: 750; text-decoration: none; }
-.topbar nav { display: flex; gap: .2rem; margin-top: .5rem; }
-.topbar nav button { border: 0; border-radius: 0; background: transparent; color: inherit; }
+.topbar nav { display: flex; flex-wrap: wrap; gap: .1rem; margin-top: .5rem; }
+.topbar nav button { border: 0; border-radius: 0; background: transparent; color: inherit; padding-inline: .52rem; }
 .topbar nav button[aria-current], .topbar nav button:hover:not(:disabled) { background: transparent; box-shadow: inset 0 -3px var(--mark); }
 .topbar :focus-visible { outline-color: var(--mark); }
 main { padding: 1.15rem; max-width: 44rem; margin-inline: auto; }
@@ -54,3 +54,6 @@ fieldset p { margin: 0; }
 #entries p { margin: .2rem 0 0; white-space: pre-wrap; }
 #status:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+#open-problem-trace { margin-top: .65rem; }
+#entries summary { cursor: pointer; margin-top: .5rem; }

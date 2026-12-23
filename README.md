@@ -22,7 +22,7 @@ Offline prompts have no API prerequisites. Model requests are metered by OpenAI 
 ## Development checks
 
 - `npm ci` installs the Playwright development dependency.
-- `npm test` verifies the journal, problem routes, and mocked provider requests.
+- `npm test` verifies trace exercises, the journal, problem routes, and mocked provider requests.
 - `npm run build` checks JavaScript syntax and copies the two static deliverables into `dist/`.
 - `npx playwright install chromium`, then `npm run test:browser`, checks the built site and unpacked extension against a synthetic LeetCode fixture. If Chromium for Testing is already available, set `LEETNUDGE_CHROMIUM` to its executable. Set `LEETNUDGE_SCREENSHOTS` to save the checked screens.
 

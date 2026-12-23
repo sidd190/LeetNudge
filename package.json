@@ -7,9 +7,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test test/*.test.js",
     "build": "node build.mjs",
-    "preview": "python3 -m http.server 4173 --directory site",
+    "preview": "npm run build && python3 -m http.server 4173 --directory dist/site",
     "test:browser": "node scripts/browser-check.js"
   },
   "devDependencies": {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dayKey, dueForReview, offlineHint, problemFromUrl, recordAttempt, streak } from "../extension/practice.js";
+import { dayKey, dueForReview, offlineHint, problemFromUrl, rateReview, recordAttempt, reviewDueAt, streak } from "../extension/practice.js";
 import { clearCoachCache, getAiHint, readModel } from "../extension/coach.js";
 
 test("problem context accepts LeetCode problem routes and rejects lookalikes", () => {
@@ -73,4 +73,21 @@ test("clearing settings while a request is pending does not restore the old cach
   complete(answer("Old response"));
   assert.equal(await pending, "Old response");
   assert.equal(await getAiHint({ ...params, key: "new-key" }, async () => answer("New response")), "New response");
+});
+
+
+test("due notes from older releases keep their schedule and a recalled review raises the interval", () => {
+  const problem = problemFromUrl("https://leetcode.com/problems/two-sum/");
+  const createdAt = new Date("2026-12-01T12:00:00Z");
+  const day = 86_400_000;
+  const due = new Date(createdAt.getTime() + day);
+  const initial = recordAttempt({}, problem, "revisit", "Keep the complement", createdAt);
+  assert.equal(reviewDueAt(initial[problem.slug]), due.getTime());
+  assert.equal(rateReview(initial, problem.slug, true, createdAt), null);
+  const first = rateReview(initial, problem.slug, true, due);
+  assert.equal(first[problem.slug].review.dueAt, due.getTime() + 3 * day);
+  assert.equal(rateReview(first, problem.slug, true, due), null);
+  const retry = rateReview(first, problem.slug, false, new Date(due.getTime() + 3 * day));
+  assert.equal(retry[problem.slug].review.dueAt, due.getTime() + 4 * day);
+  assert.equal(retry[problem.slug].note, "Keep the complement");
 });

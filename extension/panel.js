@@ -1,5 +1,7 @@
-import { dueForReview, offlineHint, problemFromUrl, streak } from "./practice.js";
+import { dueForReview, offlineHint, problemFromUrl, reviewDueAt, streak } from "./practice.js";
 import { providerOrigin, readModel } from "./coach.js";
+import { labs } from "./trace.js";
+import { mountTrace } from "./trace-view.js";
 
 const byId = (id) => document.getElementById(id);
 const attempt = byId("attempt");
@@ -11,6 +13,8 @@ const apiKey = byId("api-key");
 const model = byId("model");
 const hintButtons = [...document.querySelectorAll("[data-level]")];
 const statusButtons = [...document.querySelectorAll("[data-record]")];
+const trace = mountTrace(byId("trace-board"));
+const labByProblem = new Map(Object.entries(labs).map(([key, info]) => [info.problem, key]));
 const drafts = new Map();
 let problem = null;
 let history = {};
@@ -47,6 +51,14 @@ document.querySelectorAll("[data-view]").forEach((button) => {
   button.addEventListener("click", () => showView(button.dataset.view));
 });
 
+byId("open-warmup").addEventListener("click", () => showView("lab"));
+byId("open-problem-trace").addEventListener("click", () => {
+  trace.open(labByProblem.get(problem.slug));
+  showView("lab");
+});
+
+const reviewDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+
 function renderJournal() {
   const entries = Object.values(history).sort((first, second) => second.updatedAt.localeCompare(first.updatedAt));
   const days = entries.flatMap((item) => item.days);
@@ -62,9 +74,37 @@ function renderJournal() {
     link.rel = "noreferrer";
     link.textContent = item.title;
     const info = document.createElement("p");
-    info.textContent = item.status === "solved" ? "Solved" : dueForReview(item) ? "Due for review" : "Revisit later";
+    const due = dueForReview(item);
+    info.textContent = item.status === "solved" ? "Solved" : due ? "Due for review" : `Next review: ${reviewDate.format(reviewDueAt(item))}`;
     entry.append(link, info);
-    if (item.note) {
+    if (due) {
+      const recall = document.createElement("details");
+      const prompt = document.createElement("summary");
+      prompt.textContent = "Recall the approach, then check";
+      recall.append(prompt);
+      const note = document.createElement("p");
+      note.textContent = item.note || "Open the problem if you need the prompt.";
+      recall.append(note);
+      const buttons = document.createElement("div");
+      buttons.className = "actions";
+      for (const [recalled, label] of [[false, "Try again tomorrow"], [true, "I recalled it"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+          try {
+            history = await send({ type: "review", slug: item.slug, recalled });
+            renderJournal();
+            status("Review scheduled.");
+          } catch (error) {
+            status(error.message);
+          }
+        });
+        buttons.append(button);
+      }
+      recall.append(buttons);
+      entry.append(recall);
+    } else if (item.note) {
       const note = document.createElement("p");
       note.textContent = item.note;
       entry.append(note);
@@ -89,6 +129,8 @@ async function refreshProblem() {
   if (problem) drafts.set(problem.slug, attempt.value);
   problem = next ? { ...next, tabId: tab.id } : null;
   byId("no-problem").hidden = Boolean(problem);
+  byId("open-warmup").hidden = Boolean(problem);
+  byId("open-problem-trace").hidden = !labByProblem.has(problem?.slug);
   byId("problem-work").hidden = !problem;
   byId("problem-title").textContent = problem?.title ?? "Open a problem";
   attempt.value = problem ? drafts.get(problem.slug) ?? history[problem.slug]?.note ?? "" : "";

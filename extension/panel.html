@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LeetNudge</title>
   <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="trace.css">
   <script type="module" src="panel.js"></script>
 </head>
 <body>
@@ -12,6 +13,7 @@
     <a href="https://leetcode.com/problemset/" class="brand" target="_blank" rel="noreferrer"><img src="icon.png" width="28" height="28" alt="">LeetNudge</a>
     <nav aria-label="Panel sections">
       <button type="button" data-view="practice" aria-current="page">Practice</button>
+      <button type="button" data-view="lab">Trace lab</button>
       <button type="button" data-view="journal">Journal</button>
       <button type="button" data-view="settings">Settings</button>
     </nav>
@@ -19,7 +21,8 @@
   <main>
     <section id="practice" aria-labelledby="problem-title">
       <h1 id="problem-title">Open a problem</h1>
-      <p id="no-problem">Open a LeetCode problem in this window to start. <a href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">Browse problems</a></p>
+      <p id="no-problem">Open a <a href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">LeetCode problem</a> for a hint, or warm up with a short trace.</p>
+      <button type="button" class="primary" id="open-warmup">Open trace lab</button>
       <div id="problem-work" hidden>
         <div class="mode">
           <label for="mode">Coaching</label>
@@ -33,6 +36,7 @@
         <div class="hint-sheet" aria-live="polite">
           <p id="hint">Choose Notice for the first hint.</p>
         </div>
+        <button type="button" id="open-problem-trace" hidden>Try a worked trace</button>
         <p id="sharing" hidden>Asking OpenAI sends the problem title, available description, and the attempt below.</p>
         <label for="attempt">Your attempt</label>
         <textarea id="attempt" rows="4" maxlength="3000" placeholder="What have you tried so far?"></textarea>
@@ -40,6 +44,21 @@
           <button type="button" class="primary" data-record="solved">Log solved</button>
           <button type="button" data-record="revisit">Revisit later</button>
         </div>
+      </div>
+    </section>
+    <section id="lab" aria-labelledby="lab-title" hidden>
+      <h1 id="lab-title">Trace lab</h1>
+      <p>Predict each action before revealing what happens.</p>
+      <div class="trace-board" id="trace-board">
+        <div class="trace-heading"><label for="trace-pattern">Pattern</label><select id="trace-pattern" data-trace="select"></select></div>
+        <p data-trace="intro"></p>
+        <div class="trace-metadata"><span data-trace="progress"></span><span data-trace="target"></span></div>
+        <div data-trace="values" aria-label="Input values"></div>
+        <p data-trace="memory"></p>
+        <p data-trace="question"></p>
+        <div data-trace="choices"></div>
+        <p data-trace="feedback" role="status"></p>
+        <button type="button" data-trace="next" hidden>Next step</button>
       </div>
     </section>
     <section id="journal" aria-labelledby="journal-title" hidden>

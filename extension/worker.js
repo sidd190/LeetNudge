@@ -1,4 +1,4 @@
-import { dayKey, problemFromUrl, recordAttempt } from "./practice.js";
+import { dayKey, problemFromUrl, rateReview, recordAttempt } from "./practice.js";
 import { clearCoachCache, getAiHint, providerOrigin, readModel } from "./coach.js";
 
 const reminderName = "leetnudge-reminder";
@@ -58,6 +58,16 @@ async function handle(message) {
       await chrome.storage.local.set({ history: next });
       return next;
     }
+    case "review": {
+      if (typeof message.slug !== "string" || typeof message.recalled !== "boolean") {
+        throw new Error("Choose a review result.");
+      }
+      const { history = {} } = await chrome.storage.local.get("history");
+      const next = rateReview(history, message.slug, message.recalled);
+      if (!next) throw new Error("This problem is not due for review.");
+      await chrome.storage.local.set({ history: next });
+      return next;
+    }
     case "save-settings": {
       const model = readModel(message.model);
       if (message.apiKey && !model) throw new Error("Enter a valid OpenAI model ID.");
@@ -86,7 +96,7 @@ async function handle(message) {
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("panel.html")) return false;
-  const mutation = message?.type === "record" || message?.type === "save-settings";
+  const mutation = ["record", "review", "save-settings"].includes(message?.type);
   const result = mutation ? writes.then(() => handle(message)) : handle(message);
   if (mutation) writes = result.catch(() => {});
   result.then((value) => respond({ value }), (error) => respond({ error: error.message }));
