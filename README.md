@@ -1,92 +1,29 @@
-A leetcode companion as one would like, eliminate your doubts and dsa skills by using an ai assistant while doing DSA.
+# LeetNudge
 
-Currently work in progres..
+LeetNudge opens beside a LeetCode problem in Chrome. Work through Notice, Trace, and Plan prompts, record an attempt, and revisit problems from your practice journal.
 
-![System Design](./SystemDesign.png)
+## Run locally
 
----
+1. Open `chrome://extensions` in Chrome 116 or newer.
+2. Turn on **Developer mode**.
+3. Select **Load unpacked**, then pick this repository’s `extension/` folder.
+4. Open a LeetCode problem and select LeetNudge from the extensions toolbar.
 
-### 🧠 Simplified System Design: “AI-Enhanced LeetCode Assistant”
+Practice prompts, attempts, streaks, and reminders run locally. Eight common problems have hand-written hints. Other problems have general reasoning prompts. **Revisit later** puts an attempt due for review after 24 hours. Reminders use the device's local time and skip days with a logged attempt.
 
----
+To preview the landing page, run `npm run preview` and open `http://localhost:4173`. The runtime extension and site use browser APIs with no code dependencies.
 
-#### **1. Client Layer (Chrome Extension)**
+## Optional OpenAI coaching
 
-**Components:**
+Set your OpenAI key and model ID in **Settings**, allow access to OpenAI, then switch Coaching to **OpenAI** in Practice. Pressing a hint sends the problem title, available description, and current attempt to OpenAI. LeetNudge obtains descriptions from the active page when its layout exposes them. The browser keeps the key in session storage until it quits or you clear the key. It stores journal entries and reminder settings in extension-local storage.
 
-* **Content Script**
+Offline prompts have no API prerequisites. Model requests are metered by OpenAI and use your account. [Chat Completions API](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
-  * Detects when the user opens a LeetCode problem.
-  * Extracts metadata (title, URL, description).
-  * Injects the sidebar UI into the page.
-* **Background Script**
+## Development checks
 
-  * Handles messaging, API calls, and data synchronization.
-  * Sends extracted problem info to the backend.
-  * Updates and retrieves user streaks and motivation data.
-* **Sidebar / Popup UI**
+- `npm ci` installs the Playwright development dependency.
+- `npm test` verifies the journal, problem routes, and mocked provider requests.
+- `npm run build` checks JavaScript syntax and copies the two static deliverables into `dist/`.
+- `npx playwright install chromium`, then `npm run test:browser`, checks the built site and unpacked extension against a synthetic LeetCode fixture. If Chromium for Testing is already available, set `LEETNUDGE_CHROMIUM` to its executable. Set `LEETNUDGE_SCREENSHOTS` to save the checked screens.
 
-  * Displays AI-generated hints, diagrams, and user streak progress.
-* **Browser Notifications**
-
-  * Sends daily streak reminders and motivational nudges.
-
----
-
-#### **2. Backend Layer (API + AI Engine)**
-
-**Components:**
-
-* **API Gateway (Node.js / FastAPI)**
-
-  * Receives requests from the Chrome extension.
-  * Manages routing and authentication.
-* **AI Engine (OpenAI / Local Model)**
-
-  * Generates hints, explanations, and topic diagrams based on problem content.
-* **Cache Layer (Redis)**
-
-  * Stores AI responses for faster repeated queries.
-* **User Database (Firebase / Supabase)**
-
-  * Tracks user streaks, points, and leaderboard data.
-  * Syncs with the Chrome extension for real-time updates.
-
----
-
-#### **3. Data Flow Overview**
-
-1. User opens a **LeetCode problem** → Extension detects it.
-2. **Content Script** extracts problem info → sends to **Background Script**.
-3. **Background Script** sends API request to backend.
-4. **Backend API** checks cache → fetches or generates hints using **AI Engine**.
-5. **AI Result** stored in Redis + sent to extension.
-6. **User DB** updates streaks and points.
-7. **Extension UI** displays explanations and stats.
-8. **Notifications** remind users to maintain streaks.
-
----
-
-### 🧩 Simplified Diagram (Text Form)
-
-```
-[User (LeetCode Page)]
-       │
-       ▼
-[Chrome Extension]
- ├── Content Script ──► Background Script ──► Backend API
- │        │                       │
- │        ▼                       ▼
- │   Sidebar UI  ◄──────────────  User DB
- │                              (Streaks, Points)
- │
- └── Notifications ◄──────────────┘
-[Backend]
- ├── API Gateway (FastAPI/Node.js)
- ├── AI Engine (OpenAI / Local)
- ├── Cache (Redis)
- └── Database (Firebase / Supabase)
-```
-
----
-
+The original [system diagram](SystemDesign.png) describes a hosted version. This implementation uses a Manifest V3 worker and browser storage for a single-user release. No account or hosted service is required. [Chrome Side Panel API](https://developer.chrome.com/docs/extensions/reference/api/sidePanel)

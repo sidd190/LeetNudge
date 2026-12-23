@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LeetNudge</title>
+  <link rel="stylesheet" href="panel.css">
+  <script type="module" src="panel.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="https://leetcode.com/problemset/" class="brand" target="_blank" rel="noreferrer"><img src="icon.png" width="28" height="28" alt="">LeetNudge</a>
+    <nav aria-label="Panel sections">
+      <button type="button" data-view="practice" aria-current="page">Practice</button>
+      <button type="button" data-view="journal">Journal</button>
+      <button type="button" data-view="settings">Settings</button>
+    </nav>
+  </header>
+  <main>
+    <section id="practice" aria-labelledby="problem-title">
+      <h1 id="problem-title">Open a problem</h1>
+      <p id="no-problem">Open a LeetCode problem in this window to start. <a href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">Browse problems</a></p>
+      <div id="problem-work" hidden>
+        <div class="mode">
+          <label for="mode">Coaching</label>
+          <select id="mode"><option value="offline">Offline prompts</option><option value="ai">OpenAI</option></select>
+        </div>
+        <ol class="hint-track">
+          <li><button type="button" data-level="0"><span>01</span>Notice</button></li>
+          <li><button type="button" data-level="1"><span>02</span>Trace</button></li>
+          <li><button type="button" data-level="2"><span>03</span>Plan</button></li>
+        </ol>
+        <div class="hint-sheet" aria-live="polite">
+          <p id="hint">Choose Notice for the first hint.</p>
+        </div>
+        <p id="sharing" hidden>Asking OpenAI sends the problem title, available description, and the attempt below.</p>
+        <label for="attempt">Your attempt</label>
+        <textarea id="attempt" rows="4" maxlength="3000" placeholder="What have you tried so far?"></textarea>
+        <div class="actions">
+          <button type="button" class="primary" data-record="solved">Log solved</button>
+          <button type="button" data-record="revisit">Revisit later</button>
+        </div>
+      </div>
+    </section>
+    <section id="journal" aria-labelledby="journal-title" hidden>
+      <h1 id="journal-title">Practice journal</h1>
+      <p id="stats"></p>
+      <ul id="entries"></ul>
+    </section>
+    <section id="settings" aria-labelledby="settings-title" hidden>
+      <h1 id="settings-title">Settings</h1>
+      <form id="settings-form">
+        <fieldset>
+          <legend>OpenAI coaching</legend>
+          <p>Optional. Your key is held until Chrome restarts or you clear it. Use a key with its own spend limit.</p>
+          <label for="api-key">API key</label>
+          <input id="api-key" type="password" autocomplete="off" maxlength="512">
+          <label for="model">Model ID</label>
+          <input id="model" type="text" value="gpt-4.1-mini" maxlength="100" autocomplete="off">
+        </fieldset>
+        <fieldset>
+          <legend>Daily reminder</legend>
+          <label for="reminder">Time on this device</label>
+          <select id="reminder"><option value="">Off</option></select>
+        </fieldset>
+        <div class="actions">
+          <button type="submit" class="primary">Save settings</button>
+          <button type="button" id="clear-key">Clear key</button>
+        </div>
+      </form>
+    </section>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

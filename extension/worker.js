@@ -1,0 +1,94 @@
+import { dayKey, problemFromUrl, recordAttempt } from "./practice.js";
+import { clearCoachCache, getAiHint, providerOrigin, readModel } from "./coach.js";
+
+const reminderName = "leetnudge-reminder";
+const notificationId = "daily-practice";
+let writes = Promise.resolve();
+
+async function configure() {
+  await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+  const { reminderHour } = await chrome.storage.local.get("reminderHour");
+  await scheduleReminder(reminderHour);
+}
+
+for (const event of [chrome.runtime.onInstalled, chrome.runtime.onStartup]) {
+  event.addListener(() => configure().catch(console.error));
+}
+
+async function scheduleReminder(hour) {
+  await chrome.alarms.clear(reminderName);
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return;
+  const next = new Date();
+  next.setHours(hour, 0, 0, 0);
+  if (next.getTime() <= Date.now()) next.setDate(next.getDate() + 1);
+  await chrome.alarms.create(reminderName, { when: next.getTime() });
+}
+
+chrome.alarms.onAlarm.addListener(async ({ name }) => {
+  if (name !== reminderName) return;
+  try {
+    const { reminderHour, history = {} } = await chrome.storage.local.get(["reminderHour", "history"]);
+    if (!Number.isInteger(reminderHour)) return;
+    await scheduleReminder(reminderHour);
+    if (!Object.values(history).some((item) => item.days.includes(dayKey()))) {
+      await chrome.notifications.create(notificationId, {
+        type: "basic",
+        iconUrl: "icon.png",
+        title: "LeetNudge",
+        message: "Ready for a dry run? Open a problem and pick a small example."
+      });
+    }
+  } catch (error) {
+    console.error(error);
+  }
+});
+chrome.notifications.onClicked.addListener((id) => {
+  if (id === notificationId) void chrome.tabs.create({ url: "https://leetcode.com/problemset/" });
+});
+
+async function handle(message) {
+  switch (message.type) {
+    case "record": {
+      const problem = problemFromUrl(message.url);
+      if (!problem || !["revisit", "solved"].includes(message.status) || typeof message.note !== "string") {
+        throw new Error("Open a problem before logging an attempt.");
+      }
+      const { history = {} } = await chrome.storage.local.get("history");
+      const next = recordAttempt(history, problem, message.status, message.note);
+      await chrome.storage.local.set({ history: next });
+      return next;
+    }
+    case "save-settings": {
+      const model = readModel(message.model);
+      if (message.apiKey && !model) throw new Error("Enter a valid OpenAI model ID.");
+      const reminderHour = Number.isInteger(message.reminderHour) && message.reminderHour >= 0 && message.reminderHour <= 23
+        ? message.reminderHour : null;
+      clearCoachCache();
+      await chrome.storage.session.set({ apiKey: String(message.apiKey ?? "").trim().slice(0, 512) });
+      await chrome.storage.local.set({ model, reminderHour });
+      await scheduleReminder(reminderHour);
+      return null;
+    }
+    case "hint": {
+      if (!(await chrome.permissions.contains({ origins: [providerOrigin] }))) {
+        throw new Error("Allow OpenAI access in Settings to use AI coaching.");
+      }
+      const problem = problemFromUrl(message.problem?.url);
+      if (!problem) throw new Error("Open a problem before requesting a hint.");
+      const { apiKey } = await chrome.storage.session.get("apiKey");
+      const { model } = await chrome.storage.local.get("model");
+      return getAiHint({ ...message, problem: { ...problem, title: message.problem.title, description: message.problem.description }, key: apiKey, model });
+    }
+    default:
+      throw new Error("Unknown request.");
+  }
+}
+
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("panel.html")) return false;
+  const mutation = message?.type === "record" || message?.type === "save-settings";
+  const result = mutation ? writes.then(() => handle(message)) : handle(message);
+  if (mutation) writes = result.catch(() => {});
+  result.then((value) => respond({ value }), (error) => respond({ error: error.message }));
+  return true;
+});

@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { dayKey, dueForReview, offlineHint, problemFromUrl, recordAttempt, streak } from "../extension/practice.js";
+import { clearCoachCache, getAiHint, readModel } from "../extension/coach.js";
+
+test("problem context accepts LeetCode problem routes and rejects lookalikes", () => {
+  assert.deepEqual(problemFromUrl("https://leetcode.com/problems/two-sum/submissions/?envId=daily"), {
+    slug: "two-sum", url: "https://leetcode.com/problems/two-sum/", title: "two sum"
+  });
+  assert.equal(problemFromUrl("https://leetcode.cn/problems/two-sum/").slug, "two-sum");
+  for (const url of ["http://leetcode.com/problems/two-sum", "https://leetcode.com.evil.invalid/problems/two-sum", "https://leetcode.com/problemset/"]) {
+    assert.equal(problemFromUrl(url), null);
+  }
+});
+
+test("the journal updates a problem, deduplicates dates and preserves practice days", () => {
+  const problem = problemFromUrl("https://leetcode.com/problems/two-sum/");
+  const first = new Date(2026, 11, 31, 23);
+  const second = new Date(2027, 0, 1, 10);
+  const third = new Date(2027, 0, 2, 10);
+  let history = recordAttempt({}, problem, "revisit", " try a set ", first);
+  history = recordAttempt(history, problem, "revisit", "use a map", first);
+  history = recordAttempt(history, problem, "revisit", " use a map ", second);
+  const entry = history[problem.slug];
+  assert.deepEqual(entry.days, ["2026-12-31", "2027-01-01"]);
+  assert.equal(entry.note, "use a map");
+  assert.equal(streak(entry.days, third), 2);
+  assert.equal(streak(entry.days, new Date(2027, 0, 3)), 0);
+  assert.equal(dayKey(third), "2027-01-02");
+  assert.equal(dueForReview(entry, third.getTime() - 1), false);
+  assert.equal(dueForReview(entry, third.getTime()), true);
+  assert.equal(dueForReview({ ...entry, status: "solved" }, third.getTime()), false);
+});
+
+test("practice levels give distinct actions without a provider", () => {
+  assert.equal(new Set([0, 1, 2].map(offlineHint)).size, 3);
+  assert.equal(offlineHint(3), "");
+  assert.match(offlineHint(1, "two-sum"), /when you reach 6/i);
+  assert.equal(offlineHint(1, "unknown-slug"), offlineHint(1));
+});
+
+test("coach sends bounded exercise text to a fixed origin and caches exact matches", async () => {
+  clearCoachCache();
+  const problem = { slug: "test", title: "test", description: "x".repeat(8100) };
+  let requests = 0;
+  const provider = async (url, init) => {
+    requests++;
+    assert.equal(url, "https://api.openai.com/v1/chat/completions");
+    assert.equal(init.redirect, "error");
+    assert.equal(init.headers.Authorization, "Bearer test-key");
+    const payload = JSON.parse(init.body);
+    assert.equal(payload.model, "test-model");
+    assert.equal(JSON.parse(payload.messages[1].content).description.length, 6000);
+    return Response.json({ choices: [{ message: { content: "Trace a smaller input." } }] });
+  };
+  const params = { problem, key: "test-key", model: "test-model", level: 1, note: "A note" };
+  assert.equal(await getAiHint(params, provider), "Trace a smaller input.");
+  assert.equal(await getAiHint(params, provider), "Trace a smaller input.");
+  assert.equal(requests, 1);
+  await getAiHint({ ...params, note: "A different note" }, provider);
+  assert.equal(requests, 2);
+  await assert.rejects(getAiHint({ ...params, level: 2 }, async () => new Response(null, { status: 429 })), /quota/);
+  assert.equal(readModel("bad/url"), "");
+});
+
+test("clearing settings while a request is pending does not restore the old cached hint", async () => {
+  clearCoachCache();
+  const params = { problem: { slug: "cache-race" }, key: "old-key", model: "test-model", level: 0 };
+  const answer = (content) => Response.json({ choices: [{ message: { content } }] });
+  let complete;
+  const pending = getAiHint(params, () => new Promise((resolve) => { complete = resolve; }));
+  clearCoachCache();
+  complete(answer("Old response"));
+  assert.equal(await pending, "Old response");
+  assert.equal(await getAiHint({ ...params, key: "new-key" }, async () => answer("New response")), "New response");
+});

@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "116",
+  "name": "LeetNudge",
+  "description": "Work through LeetCode problems one hint at a time.",
+  "version": "0.1.0",
+  "permissions": ["sidePanel", "scripting", "storage", "alarms", "notifications"],
+  "host_permissions": ["https://leetcode.com/*", "https://leetcode.cn/*"],
+  "optional_host_permissions": ["https://api.openai.com/*"],
+  "action": { "default_title": "Open LeetNudge", "default_icon": "icon.png" },
+  "icons": { "128": "icon.png" },
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "side_panel": { "default_path": "panel.html" }
+}

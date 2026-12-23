@@ -1,0 +1,18 @@
+{
+  "name": "leetnudge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs",
+    "preview": "python3 -m http.server 4173 --directory site",
+    "test:browser": "node scripts/browser-check.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
