@@ -1,13 +1,13 @@
 :root {
   color-scheme: light;
-  --ink: #172037;
-  --paper: #ecf0f6;
-  --sheet: #fafcff;
-  --edge: #8390a6;
-  --muted: #40506b;
-  --mark: #f4e478;
-  --accent: #354669;
-  font: 16px/1.5 system-ui, sans-serif;
+  --ink: #242042;
+  --paper: #f2efff;
+  --sheet: #fff;
+  --edge: #b2abdb;
+  --muted: #5a5477;
+  --mark: #c1fe72;
+  --accent: #5942d2;
+  font: 15px/1.5 Man, sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -57,3 +57,22 @@ fieldset p { margin: 0; }
 
 #open-problem-trace { margin-top: .65rem; }
 #entries summary { cursor: pointer; margin-top: .5rem; }
+h1,.brand{font-family:Bric,sans-serif;font-weight:800}
+.brand{font-size:1.25rem}
+.topbar{border-radius:0 0 18px 18px}
+.topbar nav{justify-content:space-between}
+button,input,select,textarea,fieldset,#entries li{border-radius:12px}
+button{font-weight:700}
+.hint-track button{border-radius:12px 12px 0 0}
+.hint-sheet{border-radius:0 0 14px 14px;min-height:7rem}
+.primary,#open-problem-trace{background:var(--accent);color:white;border:none}
+#open-problem-trace{width:100%}
+#open-problem-trace:hover{background:var(--ink)}
+.actions button{flex:1}
+#trail{margin-top:1.2rem}
+#trail summary{cursor:pointer;font-weight:750;padding:.7rem 0}
+#routes a{display:flex;justify-content:space-between;text-transform:capitalize;text-decoration:none;padding:.75rem 0;border-top:1px solid var(--edge)}
+#entries{border:none}
+#entries li,fieldset{background:white;padding:1rem;margin-bottom:.75rem}
+#lab .trace-board{margin-inline:-.65rem}
+.topbar nav button.due::after{content:"";background:var(--mark);width:7px;height:7px;display:inline-block;border-radius:50%;vertical-align:super;margin-left:2px}

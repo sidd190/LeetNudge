@@ -13,6 +13,10 @@
     "test:browser": "node scripts/browser-check.js"
   },
   "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "fflate": "^0.8.4",
+    "gsap": "^3.15.1",
     "playwright": "^1.66.1"
   }
 }

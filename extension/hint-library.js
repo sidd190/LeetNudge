@@ -38,5 +38,45 @@ export const practiceHints = new Map(Object.entries({
     "As you move right, when does carrying the previous run make a new run worse?",
     "Trace [-2, 3, -1, 5]. At each position compare starting at that value with extending the previous run.",
     "Track the best sum ending at the current position separately from the best sum anywhere. Start with a real element so an all-negative input still selects a nonempty subarray."
+  ],
+  "reverse-linked-list": [
+    "Which link will you lose as soon as you reverse the first arrow?",
+    "Sketch A → B → C. Pause before pointing A to null. Keep a reference to B.",
+    "Carry the reversed prefix and the unprocessed suffix separately. After each arrow changes, advance using the saved next node."
+  ],
+  "longest-substring-without-repeating-characters": [
+    "If the current character repeats, which starts of your window become invalid?",
+    "Trace abba. On the second b, move the left edge. At the final a, should it ever move backward?",
+    "Track each character’s most recent index. Keep the left edge at least one past the duplicate, then measure the valid window."
+  ],
+  "product-of-array-except-self": [
+    "What lies on each side of the index you must omit?",
+    "For [2, 3, 4, 5], write the product before each index. Repeat from the right.",
+    "Store prefix products in the result, then combine each with a running suffix. Start both products at one. Try two zeros."
+  ],
+  "number-of-islands": [
+    "How can you ensure two land cells on the same island only contribute once?",
+    "Sketch a two-by-two grid with land on opposite corners. Follow horizontal and vertical moves only.",
+    "Start a traversal at each unseen land cell. Mark land when discovered so multiple neighbors cannot add it twice."
+  ],
+  "invert-binary-tree": [
+    "What happens to a node’s original left subtree in its mirror?",
+    "Draw a root with only a left child. Add a right child to that child and mirror the whole tree.",
+    "Exchange the two children once per visited node and process both subtrees. Empty branches need no changes."
+  ],
+  "valid-anagram": [
+    "Which property of each letter stays the same when you reorder a word?",
+    "Compare abb and aba. Both have the same distinct letters. List the counts.",
+    "Build counts from one string and consume them using the other. Check for missing letters and leftovers."
+  ],
+  "container-with-most-water": [
+    "Which side caps the water level between two lines?",
+    "Start at both ends of [2, 8, 5, 6]. If you keep the two and narrow the width, can the area improve?",
+    "Record the current area, then discard a shorter boundary. Every narrower container using it has the same height cap."
+  ],
+  "merge-intervals": [
+    "Which ordering makes it safe to finish an interval and never revisit it?",
+    "Sort [5,7], [1,6], [2,3] by start. Does processing the nested interval change the end?",
+    "Track the furthest right end reached by overlapping intervals. Start a new group only when the next start goes beyond it."
   ]
 }));

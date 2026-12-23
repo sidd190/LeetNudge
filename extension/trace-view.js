@@ -30,6 +30,8 @@ export function mountTrace(root, initialLab = "lookup", onComplete = () => {}) {
     get("values").replaceChildren(...session.values.map((value, index) => {
       const cell = document.createElement("span");
       const active = step.index === index;
+      cell.dataset.index = index;
+      cell.style.setProperty("--level", Number.isFinite(value) ? value / Math.max(...session.values) : .3);
       cell.textContent = String(value);
       cell.classList.toggle("active", active);
       cell.classList.toggle("outside", index < step.lo || index > step.hi);
@@ -104,5 +106,5 @@ export function mountTrace(root, initialLab = "lookup", onComplete = () => {}) {
 
   select.addEventListener("change", () => reset(select.value));
   reset(initialLab);
-  return { open(nextLab) { if (nextLab !== lab) reset(nextLab); } };
+  return { shuffle() { seed++; reset(lab); }, open(nextLab) { if (nextLab !== lab) reset(nextLab); } };
 }

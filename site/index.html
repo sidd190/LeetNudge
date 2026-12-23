@@ -7,22 +7,25 @@
   <title>LeetNudge · Think through the next step</title>
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="_trace/trace.css">
+  <script defer src="gsap.min.js"></script>
   <script type="module" src="demo.js"></script>
 </head>
 <body>
   <header class="masthead">
-    <a class="brand" href="./"><img src="mark.png" width="36" height="36" alt="">LeetNudge</a>
-    <nav aria-label="Main navigation"><a href="#lab">Try a trace</a><a href="#installation">Install</a></nav>
+    <a class="brand" href="./"><img src="_trace/hop.svg" width="36" height="36" alt="">LeetNudge</a>
+    <nav aria-label="Main navigation"><a href="#lab">Trace lab</a><a href="#installation">Get extension ↗</a></nav>
   </header>
   <main>
     <section class="hero">
       <div class="intro">
-        <h1>Think through<br>the <em>next step.</em></h1>
-        <p>Predict the next move in a binary search, trace a stack, or ask for a hint right beside your LeetCode problem.</p>
+        <h1>Stuck on<br><em>LeetCode?</em></h1>
+        <p>Get a hint right beside your code. Step through a tricky input and keep the solution yours.</p>
         <a class="install-link" href="#installation">Install for Chrome</a>
+        <a class="try" href="#lab">Try a trace ↓</a>
+        <small>Free and open source · Works offline</small>
       </div>
       <div class="lab-shell" id="lab">
-        <div class="lab-title"><h2>Trace lab</h2><p>Predict an action. Check it. Advance.</p></div>
+        <div class="lab-title"><h2>Trace lab</h2><button id="shuffle">Shuffle ↻</button></div>
         <div class="trace-board" id="trace-board">
           <div class="trace-heading"><label for="trace-pattern">Pattern</label><select id="trace-pattern" data-trace="select"></select></div>
           <p data-trace="intro"></p>
@@ -37,21 +40,28 @@
       </div>
     </section>
 
-    <section class="details" aria-labelledby="extension-title">
-      <h2 id="extension-title">Keep your place<br>in the problem.</h2>
-      <dl>
-        <div><dt>Ask for a nudge</dt><dd>Start with an observation, trace a small example, then formulate an approach.</dd></div>
-        <div><dt>Recall it later</dt><dd>Save the insight that helped. When a review comes due, try to recall it before opening your note.</dd></div>
-        <div><dt>Choose your coach</dt><dd>Use offline hints, or enable contextual coaching with your own OpenAI key.</dd></div>
-      </dl>
+    <section class="details">
+      <div>
+        <h2>What’s the next move?</h2>
+        <p>Try the same offline hints you’ll get in the side panel. Pick a problem, check one clue, then try a line of code.</p>
+      </div>
+      <div class="coach">
+        <select id="problems" aria-label="Practice problem"></select>
+        <div id="stages"></div>
+        <p id="clue" aria-live="polite"></p>
+        <a id="solve">Open on LeetCode ↗</a>
+      </div>
     </section>
-
-    <section class="installation" aria-labelledby="installation">
-      <h2 id="installation">Install in Chrome.</h2>
+    <section class="installation" aria-labelledby="installation" id="setup">
+      <div>
+        <h2 id="installation">Take it into Chrome.</h2>
+        <a class="install-link" href="LeetNudge.zip" download>Download .zip ↓</a>
+      </div>
       <ol>
-        <li><a href="https://github.com/sidd190/LeetNudge">Get the source</a> and locate the <code>extension</code> folder.</li>
-        <li>Open <code>chrome://extensions</code> and turn on Developer mode.</li>
-        <li>Choose <strong>Load unpacked</strong>, then select the <code>extension</code> folder.</li>
+        <li>Extract the ZIP on your desktop and keep the folder there.</li>
+        <li>Open <code>chrome://extensions</code> in desktop Chrome 116 or later and turn on Developer mode.</li>
+        <li>Choose <strong>Load unpacked</strong> and select the extracted folder.</li>
+        <li>Open <a href="https://leetcode.com/problems/two-sum/">Two Sum</a> and click LeetNudge in the extensions menu. Choose Notice for your first hint.</li>
       </ol>
     </section>
   </main>

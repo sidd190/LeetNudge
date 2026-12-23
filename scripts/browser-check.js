@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve } from "node:path";
 import { chromium } from "playwright";
 
-const staticSite = new Set(["index.html", "site.css", "demo.js", "mark.png", "_trace/trace.js", "_trace/trace-view.js", "_trace/trace.css"]);
-const mimeTypes = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".png": "image/png" };
+const staticSite = new Set(["index.html", "site.css", "demo.js", "mark.png", "_trace/trace.js", "_trace/trace-view.js", "_trace/trace.css", "_trace/manrope.woff2","_trace/bricolage-grotesque.woff2","_trace/hop.svg","gsap.min.js","_trace/hint-library.js","LeetNudge.zip"]);
+const mimeTypes = { ".svg":"image/svg+xml", ".woff2":"font/woff2", ".zip":"application/zip", ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".png": "image/png" };
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname;
   const file = path === "/" ? "index.html" : path.slice(1);
@@ -37,7 +37,10 @@ try {
   for (const width of [360, 1440]) {
     await site.setViewportSize({ width, height: 900 });
     await site.goto(siteUrl);
-    assert.match(await site.locator("h1").innerText(), /Think through\s+the\s+next step/);
+    await site.evaluate(()=>document.fonts.ready);
+    await site.waitForTimeout(950);
+    if(screenshotDir) await site.screenshot({path:resolve(screenshotDir, "hop-"+width+".png")});
+    assert.match(await site.locator("h1").innerText(), /Stuck on\s+LeetCode/);
     assert.equal(await site.evaluate(() => document.documentElement.scrollWidth === window.innerWidth), true);
     await site.getByRole("button", { name: "Report a pair" }).click();
     assert.match(await site.locator('[data-trace="feedback"]').innerText(), /already stored/);
@@ -53,6 +56,12 @@ try {
     assert.match(await site.locator('[data-trace="progress"]').innerText(), /Step 1/);
     await site.getByRole("link", { name: "Install for Chrome" }).click();
     assert.match(site.url(), /#installation$/);
+    await site.locator("#problems").selectOption("merge-intervals");
+    await site.getByRole("button",{name:"Plan",exact:true}).click();
+    assert.match(await site.locator("#clue").innerText(), /furthest/);
+    const download = site.waitForEvent("download");
+    await site.locator("[download]").click();
+    assert.equal((await download).suggestedFilename(),"LeetNudge.zip");
   }
 
   const worker = browser.serviceWorkers()[0] ?? await browser.waitForEvent("serviceworker", { timeout: 8000 });
@@ -89,6 +98,9 @@ try {
   if (screenshotDir) await panel.screenshot({ path: resolve(screenshotDir, "extension-360.png") });
   await panel.getByRole("button", { name: "Revisit later" }).click();
   await panel.locator("#status").getByText("Saved for review in 24 hours.").waitFor();
+  await panel.locator("#trail summary").click();
+  await panel.locator("#routes").getByText("Saved").waitFor();
+  assert.equal(await panel.locator("#routes a").count(),16);
   await panel.getByRole("button", { name: "Journal" }).click();
   assert.match(await panel.locator("#stats").innerText(), /1-day streak/);
   await panel.getByText("Store values already seen.").waitFor();

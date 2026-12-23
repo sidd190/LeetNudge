@@ -1,3 +1,4 @@
+import { practiceHints } from "./hint-library.js";
 import { dueForReview, offlineHint, problemFromUrl, reviewDueAt, streak } from "./practice.js";
 import { providerOrigin, readModel } from "./coach.js";
 import { labs } from "./trace.js";
@@ -44,6 +45,7 @@ function showView(view) {
     else button.removeAttribute("aria-current");
   }
   status("");
+  byId("trail").hidden = view !== "practice";
   if (view === "journal") renderJournal();
 }
 
@@ -60,7 +62,8 @@ byId("open-problem-trace").addEventListener("click", () => {
 const reviewDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 function renderJournal() {
-  const entries = Object.values(history).sort((first, second) => second.updatedAt.localeCompare(first.updatedAt));
+  renderTrail();
+  const entries = Object.values(history).sort((first, second) => Number(dueForReview(second)) - Number(dueForReview(first)) || second.updatedAt.localeCompare(first.updatedAt));
   const days = entries.flatMap((item) => item.days);
   const daysInARow = streak(days);
   byId("stats").textContent = entries.length
@@ -246,6 +249,7 @@ async function load() {
   const local = await chrome.storage.local.get(["history", "model", "reminderHour"]);
   const session = await chrome.storage.session.get("apiKey");
   history = local.history ?? {};
+  renderTrail();
   model.value = local.model || model.value;
   reminder.value = local.reminderHour ?? "";
   apiKey.value = session.apiKey ?? "";
@@ -268,3 +272,24 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 load().catch((error) => status(error.message));
+
+function renderTrail() {
+  const due = Object.values(history).filter(item=>dueForReview(item)).length;
+  byId("trail").querySelector("summary").textContent = "Guided problems · " +
+    [...practiceHints.keys()].filter(slug=>history[slug]?.status==="solved").length + "/" + practiceHints.size;
+  const journal = document.querySelector("[data-view=journal]");
+  journal.title = due + " due";
+  journal.classList.toggle("due", due > 0);
+  byId("routes").replaceChildren(...[...practiceHints.keys()].map(slug=>{
+    const link = document.createElement("a");
+    link.href = "https://leetcode.com/problems/" + slug + "/";
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    const item = history[slug];
+    link.textContent = slug.replaceAll("-", " ");
+    const state = document.createElement("span");
+    state.textContent = !item ? "↗" : item.status === "solved" ? "✓" : dueForReview(item) ? "Due" : "Saved";
+    link.append(state);
+    return link;
+  }));
+}

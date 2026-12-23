@@ -12,7 +12,25 @@ for (const folder of ["extension", "site"]) {
   await cp(folder, "dist/" + folder, { recursive: true });
 }
 await mkdir("dist/site/_trace", { recursive: true });
-for (const asset of ["trace.js", "trace-view.js", "trace.css"]) {
+for (const asset of ["trace.js", "trace-view.js", "trace.css", "hint-library.js"]) {
   await cp("extension/" + asset, "dist/site/_trace/" + asset);
 }
 console.log(`Built LeetNudge ${manifest.version} into dist/extension and dist/site.`);
+
+import { writeFile } from "node:fs/promises";
+import { zipSync } from "fflate";
+await cp("extension/hop.svg","dist/site/_trace/hop.svg");
+for (const font of ["bricolage-grotesque","manrope"]) {
+  const base = "node_modules/@fontsource-variable/" + font;
+  for (const path of ["dist/extension", "dist/site/_trace"]) {
+    await cp(base + "/files/" + font + "-latin-wght-normal.woff2", path + "/" + font + ".woff2");
+    await cp(base + "/LICENSE", path + "/" + font + ".txt");
+  }
+}
+await cp("node_modules/gsap/dist/gsap.min.js","dist/site/gsap.min.js");
+const files = {};
+for (const file of await readdir("extension")) files[file] = await readFile("extension/" + file);
+for (const font of ["bricolage-grotesque","manrope"]) {
+  for (const suffix of [".woff2",".txt"]) files[font+suffix] = await readFile("dist/extension/" + font + suffix);
+}
+await writeFile("dist/site/LeetNudge.zip", zipSync(files));
