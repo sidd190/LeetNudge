@@ -44,7 +44,7 @@ textarea, input { width: 100%; padding: .55rem; }
 textarea { resize: vertical; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 .primary { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
-.primary:hover:not(:disabled) { color: var(--ink); }
+.primary:hover:not(:disabled) { background: var(--accent); color: var(--sheet); }
 fieldset { margin: 0 0 1rem; padding: .65rem; border: 1px solid var(--edge); }
 legend { font-weight: 700; }
 fieldset p { margin: 0; }
