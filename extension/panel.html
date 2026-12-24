@@ -1,95 +1,252 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LeetNudge</title>
-  <link rel="stylesheet" href="panel.css">
-  <link rel="stylesheet" href="trace.css">
-  <script type="module" src="panel.js"></script>
-</head>
-<body>
-  <header class="topbar">
-    <a href="https://leetcode.com/problemset/" class="brand" target="_blank" rel="noreferrer"><img src="hop.svg" width="28" height="28" alt="">LeetNudge</a>
-    <nav aria-label="Panel sections">
-      <button type="button" data-view="practice" aria-current="page">Practice</button>
-      <button type="button" data-view="lab">Trace lab</button>
-      <button type="button" data-view="journal">Journal</button>
-      <button type="button" data-view="settings">Settings</button>
-    </nav>
-  </header>
-  <main>
-    <section id="practice" aria-labelledby="problem-title">
-      <h1 id="problem-title">Open a problem</h1>
-      <p id="no-problem">Open a <a href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">LeetCode problem</a> for a hint, or warm up with a short trace.</p>
-      <button type="button" class="primary" id="open-warmup">Open trace lab</button>
-      <div id="problem-work" hidden>
-        <div class="mode">
-          <label for="mode">Coaching</label>
-          <select id="mode"><option value="offline">Offline prompts</option><option value="ai">OpenAI</option></select>
-        </div>
-        <ol class="hint-track">
-          <li><button type="button" data-level="0"><span>01</span>Notice</button></li>
-          <li><button type="button" data-level="1"><span>02</span>Trace</button></li>
-          <li><button type="button" data-level="2"><span>03</span>Plan</button></li>
-        </ol>
-        <div class="hint-sheet" aria-live="polite">
-          <p id="hint">Choose Notice for the first hint.</p>
-        </div>
-        <button type="button" id="open-problem-trace" hidden>Try a worked trace</button>
-        <p id="sharing" hidden>Asking OpenAI sends the problem title, available description, and the attempt below.</p>
-        <label for="attempt">Your attempt</label>
-        <textarea id="attempt" rows="4" maxlength="3000" placeholder="What have you tried so far?"></textarea>
-        <div class="actions">
-          <button type="button" class="primary" data-record="solved">Log solved</button>
-          <button type="button" data-record="revisit">Revisit later</button>
-        </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LeetNudge</title>
+    <link rel="stylesheet" href="trace.css" />
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <canvas aria-hidden="true"></canvas>
+      <div class="row">
+        <a href="https://leetcode.com/problemset/" class="brand" target="_blank" rel="noreferrer"
+          ><img src="hop.svg" width="32" height="28" alt="" />LeetNudge</a
+        >
+        <select id="mode" aria-label="Coaching">
+          <option value="offline">Offline</option>
+          <option value="codex">Codex</option>
+          <option value="ai">OpenAI key</option>
+        </select>
+        <button data-view="settings" aria-label="Settings" title="Settings">⚙</button>
       </div>
-    </section>
-    <section id="lab" aria-labelledby="lab-title" hidden>
-      <h1 id="lab-title">Trace lab</h1>
-      <p>Predict each action before revealing what happens.</p>
-      <div class="trace-board" id="trace-board">
-        <div class="trace-heading"><label for="trace-pattern">Pattern</label><select id="trace-pattern" data-trace="select"></select></div>
-        <p data-trace="intro"></p>
-        <div class="trace-metadata"><span data-trace="progress"></span><span data-trace="target"></span></div>
-        <div data-trace="values" aria-label="Input values"></div>
-        <p data-trace="memory"></p>
-        <p data-trace="question"></p>
-        <div data-trace="choices"></div>
-        <p data-trace="feedback" role="status"></p>
-        <button type="button" data-trace="next" hidden>Next step</button>
-      </div>
-    </section>
-    <section id="journal" aria-labelledby="journal-title" hidden>
-      <h1 id="journal-title">Practice journal</h1>
-      <p id="stats"></p>
-      <ul id="entries"></ul>
-    </section>
-    <section id="settings" aria-labelledby="settings-title" hidden>
-      <h1 id="settings-title">Settings</h1>
-      <form id="settings-form">
-        <fieldset>
-          <legend>OpenAI coaching</legend>
-          <p>Optional. Your key is held until Chrome restarts or you clear it. Use a key with its own spend limit.</p>
-          <label for="api-key">API key</label>
-          <input id="api-key" type="password" autocomplete="off" maxlength="512">
-          <label for="model">Model ID</label>
-          <input id="model" type="text" value="gpt-4.1-mini" maxlength="100" autocomplete="off">
-        </fieldset>
-        <fieldset>
-          <legend>Daily reminder</legend>
-          <label for="reminder">Time on this device</label>
-          <select id="reminder"><option value="">Off</option></select>
-        </fieldset>
-        <div class="actions">
-          <button type="submit" class="primary">Save settings</button>
-          <button type="button" id="clear-key">Clear key</button>
+      <nav aria-label="Panel sections">
+        <button data-view="practice" aria-current="page">Practice</button>
+        <button data-view="roadmap">Sheets</button>
+        <button data-view="interview">Interview</button>
+        <button data-view="lab">Lab</button>
+        <button data-view="journal">Journal</button>
+      </nav>
+    </header>
+    <main>
+      <p id="sharing" hidden>
+        AI actions send the title, statement and your input to the selected service. Remove private data
+        first.
+      </p>
+      <section id="practice" aria-labelledby="problem-title">
+        <div class="row">
+          <small id="source">PRACTICE</small><button class="text" id="paste">+ Paste problem</button>
         </div>
-      </form>
-    </section>
-    <details id="trail"><summary>Guided problems</summary><p>Pick a problem for offline hints. Your journal marks which ones to revisit.</p><div id="routes"></div></details>
-    <p id="status" role="status"></p>
-  </main>
-</body>
+        <form hidden id="custom">
+          <label for="title">Problem title</label><input required id="title" maxlength="120" />
+          <label for="statement">Problem statement</label
+          ><textarea required id="statement" rows="6" maxlength="6000"></textarea>
+          <button class="primary">Use problem</button>
+        </form>
+        <h1 id="problem-title">Ready to practice?</h1>
+        <div id="no-problem">
+          <div class="hero">
+            <small id="next-label">UP NEXT</small>
+            <h2 id="next-title"></h2>
+            <a id="next" target="_blank" rel="noreferrer">Open on LeetCode ↗</a>
+          </div>
+          <p>
+            Open a problem on LeetCode, NeetCode, Codeforces, AtCoder, HackerRank, CSES or CodeChef. For any
+            other site, paste the prompt above.
+          </p>
+          <div class="actions">
+            <button class="primary" id="open-road">Choose sheet</button
+            ><button id="open-warmup">Open trace lab</button>
+          </div>
+        </div>
+        <div id="problem-work" hidden>
+          <details id="context">
+            <summary>Problem statement</summary>
+            <textarea
+              id="description"
+              aria-label="Problem statement for coaching"
+              rows="5"
+              maxlength="6000"
+              placeholder="Paste the statement if the page did not provide one."
+            ></textarea>
+          </details>
+          <div id="notes"></div>
+          <div class="card guide">
+            <div class="row"><strong>Hint guide</strong><small id="step">0 / 3</small></div>
+            <ol class="hint-track">
+              <li>
+                <button type="button" data-level="0"><span>01</span> Notice</button>
+              </li>
+              <li>
+                <button type="button" data-level="1"><span>02</span> Trace</button>
+              </li>
+              <li>
+                <button type="button" data-level="2"><span>03</span> Plan</button>
+              </li>
+            </ol>
+            <div class="hint-sheet" aria-live="polite">
+              <p id="hint">Choose Notice for the first hint.</p>
+            </div>
+            <button type="button" id="open-problem-trace" hidden>Try a worked trace</button>
+            <div class="actions">
+              <button data-task="explain">Explain</button><button data-task="review">Review code</button
+              ><button data-task="ask">Ask AI</button>
+            </div>
+            <form id="ask" hidden>
+              <label for="question">Follow-up question</label
+              ><textarea id="question" required rows="2" maxlength="800"></textarea
+              ><button class="primary">Send question</button>
+            </form>
+            <div id="reply" aria-live="polite" hidden></div>
+            <button id="conceal" class="text" hidden>Hide guidance</button>
+          </div>
+          <div class="row">
+            <label for="attempt">Your attempt</label
+            ><button id="previous" class="text" hidden>Load saved attempt</button>
+          </div>
+          <textarea
+            id="attempt"
+            rows="4"
+            maxlength="3000"
+            placeholder="Paste your code or describe your approach…"
+          ></textarea>
+          <div class="actions">
+            <button type="button" class="primary" data-record="solved">Log solved</button>
+            <button type="button" data-record="revisit">Revisit later</button>
+          </div>
+        </div>
+      </section>
+      <section hidden id="roadmap">
+        <div class="row">
+          <label for="sheet">Study sheet</label
+          ><a id="sheet-source" target="_blank" rel="noreferrer">Source ↗</a>
+        </div>
+        <select id="sheet"></select>
+        <div class="row">
+          <label for="platform">Solve on</label
+          ><select id="platform">
+            <option value="lc">LeetCode</option>
+            <option value="native">NeetCode</option>
+          </select>
+        </div>
+        <div class="hero">
+          <div class="row"><strong id="progress"></strong><small id="percent"></small></div>
+          <progress id="bar" aria-label="Problems solved"></progress
+          ><a id="resume" target="_blank" rel="noreferrer"></a>
+        </div>
+        <input
+          type="search"
+          id="search"
+          aria-label="Find a topic or problem"
+          placeholder="Find a topic or problem…"
+        />
+        <label class="filter"><input id="remaining" type="checkbox" /> Hide solved</label>
+        <div id="topics"></div>
+      </section>
+      <section hidden id="interview">
+        <small>MOCK INTERVIEW</small>
+        <h1 id="subject"></h1>
+        <div id="setup">
+          <p>Practice out loud. Capture each answer for your debrief.</p>
+          <ol class="agenda">
+            <li>Clarify the requirements</li>
+            <li>Design an approach</li>
+            <li>Walk through your code</li>
+            <li>Verify the result</li>
+          </ol>
+          <label for="duration">Round length</label
+          ><select id="duration">
+            <option>20</option>
+            <option selected>35</option>
+            <option>45</option>
+          </select>
+          minutes
+          <button id="start" class="primary wide">Start interview</button>
+        </div>
+        <div id="round" hidden>
+          <div class="hero">
+            <div class="row"><small id="phase"></small><strong id="clock"></strong></div>
+            <h2 id="prompt"></h2>
+          </div>
+          <div id="phase-steps"></div>
+          <label for="answer">Your answer</label><textarea id="answer" rows="6" maxlength="1200"></textarea>
+          <div class="actions">
+            <button id="probe">AI follow-up</button><button id="advance" class="primary">Next phase</button>
+          </div>
+          <button id="finish" class="text">End early</button>
+        </div>
+        <div hidden id="report">
+          <h2>Round recap</h2>
+          <div id="transcript"></div>
+          <div id="recap-notes"></div>
+          <div class="actions">
+            <button id="debrief" class="primary">AI debrief</button><button id="reset">New round</button>
+          </div>
+        </div>
+        <p id="feedback" role="status"></p>
+      </section>
+      <section id="lab" aria-labelledby="lab-title" hidden>
+        <h1 id="lab-title">Trace lab</h1>
+        <p>Predict each action before revealing what happens.</p>
+        <div class="trace-board" id="trace-board">
+          <div class="trace-heading">
+            <label for="trace-pattern">Pattern</label
+            ><select id="trace-pattern" data-trace="select"></select>
+          </div>
+          <p data-trace="intro"></p>
+          <div class="trace-metadata">
+            <span data-trace="progress"></span><span data-trace="target"></span>
+          </div>
+          <div data-trace="values" aria-label="Input values"></div>
+          <p data-trace="memory"></p>
+          <p data-trace="question"></p>
+          <div data-trace="choices"></div>
+          <p data-trace="feedback" role="status"></p>
+          <button type="button" data-trace="next" hidden>Next step</button>
+        </div>
+      </section>
+      <section id="journal" aria-labelledby="journal-title" hidden>
+        <h1 id="journal-title">Practice journal</h1>
+        <p id="stats"></p>
+        <ul id="entries"></ul>
+      </section>
+      <section id="settings" aria-labelledby="settings-title" hidden>
+        <h1 id="settings-title">Settings</h1>
+        <form id="settings-form">
+          <fieldset>
+            <legend>Codex via ChatGPT</legend>
+            <p>
+              On Linux, sign in with <code>codex login</code>. From the project run
+              <code id="install"></code>. Choose Codex in the top bar. Requests use your Codex allowance.
+            </p>
+          </fieldset>
+          <fieldset>
+            <legend>OpenAI · bring your own key</legend>
+            <p>
+              Optional. Your key is held until Chrome restarts or you clear it. Use a key with its own spend
+              limit.
+            </p>
+            <label for="api-key">API key</label>
+            <input id="api-key" type="password" autocomplete="off" maxlength="512" />
+            <label for="model">Model ID</label>
+            <input id="model" type="text" value="gpt-4.1-mini" maxlength="100" autocomplete="off" />
+          </fieldset>
+          <fieldset>
+            <legend>Daily reminder</legend>
+            <label for="reminder">Time on this device</label>
+            <select id="reminder">
+              <option value="">Off</option>
+            </select>
+          </fieldset>
+          <div class="actions">
+            <button type="submit" class="primary">Save settings</button>
+            <button type="button" id="clear-key">Clear key</button>
+          </div>
+        </form>
+      </section>
+      <p id="status" role="status"></p>
+    </main>
+  </body>
 </html>

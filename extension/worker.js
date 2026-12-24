@@ -1,4 +1,4 @@
-import { dayKey, problemFromUrl, rateReview, recordAttempt } from "./practice.js";
+import { manualProblem, dayKey, problemFromUrl, rateReview, recordAttempt } from "./practice.js";
 import { clearCoachCache, getAiHint, providerOrigin, readModel } from "./coach.js";
 
 const reminderName = "leetnudge-reminder";
@@ -35,7 +35,7 @@ chrome.alarms.onAlarm.addListener(async ({ name }) => {
         type: "basic",
         iconUrl: "icon.png",
         title: "LeetNudge",
-        message: "Ready for a dry run? Open a problem and pick a small example."
+        message: "Ready for a dry run? Open a problem and pick a small example.",
       });
     }
   } catch (error) {
@@ -46,10 +46,17 @@ chrome.notifications.onClicked.addListener((id) => {
   if (id === notificationId) void chrome.tabs.create({ url: "https://leetcode.com/problemset/" });
 });
 
+function context(input) {
+  if (input?.url === "") return manualProblem(input.title, input.description);
+  const problem = problemFromUrl(input?.url);
+  if (!problem) throw Error("Choose a problem first.");
+  return { ...problem, title: String(input.title || problem.title).slice(0, 200) };
+}
+
 async function handle(message) {
   switch (message.type) {
     case "record": {
-      const problem = problemFromUrl(message.url);
+      const problem = context(message.problem);
       if (!problem || !["revisit", "solved"].includes(message.status) || typeof message.note !== "string") {
         throw new Error("Open a problem before logging an attempt.");
       }
@@ -71,23 +78,40 @@ async function handle(message) {
     case "save-settings": {
       const model = readModel(message.model);
       if (message.apiKey && !model) throw new Error("Enter a valid OpenAI model ID.");
-      const reminderHour = Number.isInteger(message.reminderHour) && message.reminderHour >= 0 && message.reminderHour <= 23
-        ? message.reminderHour : null;
+      const reminderHour =
+        Number.isInteger(message.reminderHour) && message.reminderHour >= 0 && message.reminderHour <= 23
+          ? message.reminderHour
+          : null;
       clearCoachCache();
-      await chrome.storage.session.set({ apiKey: String(message.apiKey ?? "").trim().slice(0, 512) });
+      await chrome.storage.session.set({
+        apiKey: String(message.apiKey ?? "")
+          .trim()
+          .slice(0, 512),
+      });
       await chrome.storage.local.set({ model, reminderHour });
       await scheduleReminder(reminderHour);
       return null;
     }
     case "hint": {
+      const problem = { ...context(message.problem), description: message.problem.description };
+      if (message.provider === "codex") {
+        let result;
+        try {
+          result = await chrome.runtime.sendNativeMessage("app.leetnudge.coach", { ...message, problem });
+        } catch (error) {
+          throw Error(
+            error.message + " Codex helper unavailable. See Settings for installation or switch to Offline.",
+          );
+        }
+        if (!result?.answer) throw Error(result?.error || "No reply from Codex.");
+        return result.answer;
+      }
       if (!(await chrome.permissions.contains({ origins: [providerOrigin] }))) {
         throw new Error("Allow OpenAI access in Settings to use AI coaching.");
       }
-      const problem = problemFromUrl(message.problem?.url);
-      if (!problem) throw new Error("Open a problem before requesting a hint.");
       const { apiKey } = await chrome.storage.session.get("apiKey");
       const { model } = await chrome.storage.local.get("model");
-      return getAiHint({ ...message, problem: { ...problem, title: message.problem.title, description: message.problem.description }, key: apiKey, model });
+      return getAiHint({ ...message, problem, key: apiKey, model });
     }
     default:
       throw new Error("Unknown request.");
@@ -99,6 +123,9 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   const mutation = ["record", "review", "save-settings"].includes(message?.type);
   const result = mutation ? writes.then(() => handle(message)) : handle(message);
   if (mutation) writes = result.catch(() => {});
-  result.then((value) => respond({ value }), (error) => respond({ error: error.message }));
+  result.then(
+    (value) => respond({ value }),
+    (error) => respond({ error: error.message }),
+  );
   return true;
 });

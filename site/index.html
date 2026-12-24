@@ -1,70 +1,188 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Practice how an algorithm thinks. Try an interactive trace, then take LeetNudge into Chrome.">
-  <title>LeetNudge · Think through the next step</title>
-  <link rel="stylesheet" href="site.css">
-  <link rel="stylesheet" href="_trace/trace.css">
-  <script defer src="gsap.min.js"></script>
-  <script type="module" src="demo.js"></script>
-</head>
-<body>
-  <header class="masthead">
-    <a class="brand" href="./"><img src="_trace/hop.svg" width="36" height="36" alt="">LeetNudge</a>
-    <nav aria-label="Main navigation"><a href="#lab">Trace lab</a><a href="#installation">Get extension ↗</a></nav>
-  </header>
-  <main>
-    <section class="hero">
-      <div class="intro">
-        <h1>Stuck on<br><em>LeetCode?</em></h1>
-        <p>Get a hint right beside your code. Step through a tricky input and keep the solution yours.</p>
-        <a class="install-link" href="#installation">Install for Chrome</a>
-        <a class="try" href="#lab">Try a trace ↓</a>
-        <small>Free and open source · Works offline</small>
-      </div>
-      <div class="lab-shell" id="lab">
-        <div class="lab-title"><h2>Trace lab</h2><button id="shuffle">Shuffle ↻</button></div>
-        <div class="trace-board" id="trace-board">
-          <div class="trace-heading"><label for="trace-pattern">Pattern</label><select id="trace-pattern" data-trace="select"></select></div>
-          <p data-trace="intro"></p>
-          <div class="trace-metadata"><span data-trace="progress"></span><span data-trace="target"></span></div>
-          <div data-trace="values" aria-label="Input values"></div>
-          <p data-trace="memory"></p>
-          <p data-trace="question"></p>
-          <div data-trace="choices"></div>
-          <p data-trace="feedback" role="status"></p>
-          <button type="button" data-trace="next" hidden>Next step</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Practice how an algorithm thinks. Try an interactive trace, then take LeetNudge into Chrome."
+    />
+    <title>LeetNudge · Think through the next step</title>
+    <link rel="icon" href="_trace/hop.svg" />
+    <link rel="stylesheet" href="_trace/trace.css" />
+    <link rel="stylesheet" href="site.css" />
+    <script defer src="gsap.min.js"></script>
+    <script defer src="ScrollTrigger.min.js"></script>
+    <script defer src="lenis.min.js"></script>
+    <script type="module" src="demo.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"><img src="_trace/hop.svg" width="40" height="32" alt="" />LeetNudge</a>
+      <nav><a href="#sheets">Sheets</a><a href="#dive">Hints</a><a href="#lab">Trace lab</a><a href="#mock">Interview</a></nav>
+      <a href="#installation" class="top-link">Get extension ↗</a>
+    </header>
+    <main>
+      <div class="sky">
+        <section class="intro">
+          <h1>Just a <em>nudge.</em></h1>
+          <p>Stuck on a coding problem? Uncover one clue at a time, right beside your editor.</p>
+          <a class="install-link" href="#installation">Install for Chrome</a>
+          <a class="try" href="#dive">Try a hint ↓</a>
+        </section>
+        <div class="pond">
+          <canvas aria-hidden="true"></canvas>
+          <canvas id="ripples" aria-hidden="true"></canvas>
+          <div class="game">
+            <div id="challenge" role="status">Two Sum　/　Pick two numbers that add to 7</div>
+            <div id="pads" aria-label="Two Sum practice"></div>
+            <button id="again" hidden>Play again ↻</button>
+          </div>
+          <img id="hop" src="_trace/hop.svg" alt="" />
         </div>
       </div>
-    </section>
-
-    <section class="details">
+      <div class="water">
+        <canvas class="deep" aria-hidden="true"></canvas>
+        <section id="sheets">
+          <div class="lead">
+            <h2>Bring your study sheet.</h2>
+            <p>
+              Each egg is a problem, 349 across four sheets. A problem that sits on several sheets is one egg,
+              so your progress follows it.
+            </p>
+          </div>
+          <div id="path"></div>
+          <div class="nursery">
+            <canvas id="spawn" aria-hidden="true"></canvas>
+            <span id="egg-name" aria-hidden="true" hidden></span>
+          </div>
+          <div class="coach">
+            <label for="problems">Your problem</label>
+            <select id="problems"></select>
+            <div id="clues"></div>
+            <a class="solve" target="_blank" rel="noreferrer">Open problem ↗</a>
+          </div>
+        </section>
+        <section id="dive">
+          <div class="lead">
+            <h2>How deep do you need to go?</h2>
+            <p>
+              Each hint for <strong id="diving"></strong> gives away more than the one above it. Swim down
+              until it clicks, then stop.
+            </p>
+          </div>
+          <article class="depth" id="notice">
+            <div>
+              <h3>Notice</h3>
+              <p class="about">Where to look</p>
+              <p class="hint" id="hint-notice"></p>
+              <a class="solve" target="_blank" rel="noreferrer">It clicked. Open the problem ↗</a>
+            </div>
+          </article>
+          <article class="depth" id="try-trace">
+            <div>
+              <h3>Trace</h3>
+              <p class="about">A small case to walk by hand</p>
+              <p class="hint" id="hint-trace"></p>
+              <a class="solve" target="_blank" rel="noreferrer">It clicked. Open the problem ↗</a>
+            </div>
+          </article>
+          <article class="depth" id="plan">
+            <div>
+              <h3>Plan</h3>
+              <p class="about">The approach, in words</p>
+              <p class="hint" id="hint-plan"></p>
+              <a class="solve" target="_blank" rel="noreferrer">It clicked. Open the problem ↗</a>
+            </div>
+          </article>
+          <article class="depth" id="explain">
+            <div>
+              <h3>Explain</h3>
+              <p class="about">The bottom of the pond</p>
+              <p class="hint" id="hint-explain"></p>
+              <p id="cost"></p>
+              <a class="solve" target="_blank" rel="noreferrer">Open the problem ↗</a>
+            </div>
+            <span class="chest" aria-hidden="true"></span>
+          </article>
+        </section>
+        <section id="lab">
+          <div class="lead">
+            <h2>What happens at index 1?</h2>
+            <p>
+              Follow the frog through an array. Predict the next operation and see the values held in memory.
+            </p>
+            <button id="shuffle">Shuffle ↻</button>
+          </div>
+          <div class="trace-board" id="trace-board">
+            <div class="trace-heading">
+              <label for="trace-pattern">Pattern</label
+              ><select id="trace-pattern" data-trace="select"></select>
+            </div>
+            <p data-trace="intro"></p>
+            <div class="stones">
+              <div class="trace-metadata">
+                <span data-trace="progress"></span><span data-trace="target"></span>
+              </div>
+              <div data-trace="values" aria-label="Input values"></div>
+              <p data-trace="memory"></p>
+            </div>
+            <div class="move">
+              <p data-trace="question"></p>
+              <div data-trace="choices"></div>
+              <p data-trace="feedback" role="status"></p>
+              <button type="button" data-trace="next" hidden>Next step</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section id="mock">
+        <canvas id="night" aria-hidden="true"></canvas>
+        <div>
+          <h2>The heron will see you now.</h2>
+          <p>
+            Rehearse a 20, 35 or 45 minute interview. Practice offline, or use Codex or your OpenAI key for
+            follow-up questions and feedback.
+          </p>
+          <div id="phases" role="group" aria-label="Interview phase"></div>
+          <p id="question" aria-live="polite"></p>
+        </div>
+      </section>
+      <section id="setup" aria-labelledby="installation">
+        <div>
+          <h2 id="installation">Take it into Chrome.</h2>
+          <a class="install-link" href="LeetNudge.zip" download>Download .zip ↓</a>
+        </div>
+        <ol>
+          <li>Extract the ZIP on your desktop and keep the folder there.</li>
+          <li>
+            Open <code>chrome://extensions</code> in desktop Chrome 116 or later and turn on Developer mode.
+          </li>
+          <li>Choose <strong>Load unpacked</strong> and select the extracted folder.</li>
+          <li>
+            Open <a href="https://leetcode.com/problems/two-sum/">Two Sum</a> and click LeetNudge in the
+            extensions menu. Choose Notice for your first hint.
+          </li>
+          <li>Practicing somewhere it doesn't recognize? Paste the problem in.</li>
+        </ol>
+        <div class="beside">
+          Opens beside
+          <div class="roll"
+            ><span class="sr"
+              >LeetCode, NeetCode, Codeforces, AtCoder, HackerRank, CodeChef, CSES and selected takeUforward
+              articles</span
+            ><div aria-hidden="true">
+              <span>LeetCode</span><span>NeetCode</span><span>Codeforces</span><span>AtCoder</span
+              ><span>HackerRank</span><span>CodeChef</span><span>CSES</span><span>takeUforward</span>
+            </div></div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <canvas id="wordmark" aria-hidden="true"></canvas>
       <div>
-        <h2>What’s the next move?</h2>
-        <p>Try the same offline hints you’ll get in the side panel. Pick a problem, check one clue, then try a line of code.</p>
+        <a href="https://github.com/sidd190/LeetNudge">Source on GitHub</a><span>Independent of LeetCode.</span>
       </div>
-      <div class="coach">
-        <select id="problems" aria-label="Practice problem"></select>
-        <div id="stages"></div>
-        <p id="clue" aria-live="polite"></p>
-        <a id="solve">Open on LeetCode ↗</a>
-      </div>
-    </section>
-    <section class="installation" aria-labelledby="installation" id="setup">
-      <div>
-        <h2 id="installation">Take it into Chrome.</h2>
-        <a class="install-link" href="LeetNudge.zip" download>Download .zip ↓</a>
-      </div>
-      <ol>
-        <li>Extract the ZIP on your desktop and keep the folder there.</li>
-        <li>Open <code>chrome://extensions</code> in desktop Chrome 116 or later and turn on Developer mode.</li>
-        <li>Choose <strong>Load unpacked</strong> and select the extracted folder.</li>
-        <li>Open <a href="https://leetcode.com/problems/two-sum/">Two Sum</a> and click LeetNudge in the extensions menu. Choose Notice for your first hint.</li>
-      </ol>
-    </section>
-  </main>
-  <footer><a href="https://github.com/sidd190/LeetNudge">Source on GitHub</a><span>Independent of LeetCode.</span></footer>
-</body>
+    </footer>
+  </body>
 </html>

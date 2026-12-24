@@ -12,7 +12,7 @@ for (const folder of ["extension", "site"]) {
   await cp(folder, "dist/" + folder, { recursive: true });
 }
 await mkdir("dist/site/_trace", { recursive: true });
-for (const asset of ["trace.js", "trace-view.js", "trace.css", "hint-library.js"]) {
+for (const asset of ["trace.js", "trace-view.js", "trace.css", "hint-library.js","course.js","catalog.js","pond.js"]) {
   await cp("extension/" + asset, "dist/site/_trace/" + asset);
 }
 console.log(`Built LeetNudge ${manifest.version} into dist/extension and dist/site.`);
@@ -27,7 +27,9 @@ for (const font of ["bricolage-grotesque","manrope"]) {
     await cp(base + "/LICENSE", path + "/" + font + ".txt");
   }
 }
-await cp("node_modules/gsap/dist/gsap.min.js","dist/site/gsap.min.js");
+for (const file of ["gsap/dist/gsap.min.js","gsap/dist/ScrollTrigger.min.js","lenis/dist/lenis.min.js"]) {
+  await cp("node_modules/" + file, "dist/site/" + file.split("/").at(-1));
+}
 const files = {};
 for (const file of await readdir("extension")) files[file] = await readFile("extension/" + file);
 for (const font of ["bricolage-grotesque","manrope"]) {
