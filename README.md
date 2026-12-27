@@ -15,11 +15,22 @@ The build also creates `dist/site/LeetNudge.zip`. Extract it before loading. The
 ## Practice and interviews
 
 - **Sheets** saves your selection locally. Choose [NeetCode 150](https://neetcode.io/practice/practice/neetcode150), [NeetCode 250](https://neetcode.io/practice/practice/neetcode250), [Blind 75](https://neetcode.io/practice/practice/blind75) or [Striver’s 180](https://takeuforward.org/prep-hub/strivers-180-master-dsa-patterns). The bundled Striver snapshot has 179 published exercises. The menu uses the publisher’s name and progress uses the actual number of rows.
-- **Solve on** switches the first three sheets between LeetCode and NeetCode. Striver entries use corresponding LeetCode problems or takeUforward articles. Some external destinations require membership. LeetNudge tracks progress locally by problem, including overlaps between sheets and platforms. It does not import account history.
+- Sheet problems open on LeetCode. Striver entries use corresponding LeetCode problems or takeUforward articles. Some external destinations require membership. LeetNudge tracks progress locally by problem, including overlaps between sheets and platforms. It does not import account history.
 - The 349 distinct exercises in the bundled sheets have original offline study notes. Use the **+** beside a problem to inspect its topic and uncover individual notes. The same notes are available in Practice, Journal and the interview recap. The snapshot lives in `extension/catalog.js`. It is independent of the publishers and does not sync automatically. Exercises outside the catalog get general offline prompts.
 - **Practice** recognizes supported problem routes on LeetCode, NeetCode, selected takeUforward articles, Codeforces, AtCoder, HackerRank, CodeChef and CSES. Open **Problem statement** to verify or correct extracted text. Dynamic layouts may need a pasted statement. Use **Paste problem** for any other source. Give each pasted exercise a distinct title because its title identifies the journal entry.
 - **Interview** runs a 20, 35 or 45 minute round. Capture clarification, design, implementation and testing answers. The clock continues while the panel is closed. The latest round survives reopening until you choose **New round**. AI follow-ups and a final debrief are optional.
-- **Lab** offers interactive dry runs. **Journal** tracks notes, review dates and streaks. Set an optional local reminder in Settings.
+- **Lab** offers interactive dry runs, and walks through your own program or approach for the current problem. That walkthrough is written by a model, not executed. **Journal** tracks notes, review dates, current and best streaks and twelve weeks of activity. Set an optional local reminder in Settings.
+
+## Optional server
+
+The server answers from Postgres first (seeded notes, then previously generated answers) and calls the model only on a miss. It also syncs the journal.
+
+1. Create a [Neon](https://neon.tech) project and copy its connection string.
+2. Copy `.env.example` to `.env`, set `DATABASE_URL` and, to allow generation, `OPENAI_API_KEY`.
+3. Run `npm run server`. It creates the tables and seeds the problems on start.
+4. In the extension's Settings enter `http://localhost:8787` and save.
+
+Tables are ordinary logged tables: problems do not change, and unlogged tables are emptied by a crash or a Neon compute suspend. Each install is identified by a random token kept in extension storage; removing the extension loses access to that synced journal. The server binds to localhost by default. Before exposing it, put it behind HTTPS and set `DAILY_GENERATIONS` to a spend you accept, since anyone who can reach it can mint a token. To run the database test set `TEST_DATABASE_URL` to a disposable database: it drops the tables.
 
 ## AI providers
 

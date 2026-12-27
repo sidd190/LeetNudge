@@ -117,6 +117,28 @@ export function rateReview(history, slug, recalled, now = new Date()) {
   };
 }
 
+// Two devices may hold the same problem: keep every practice day and the latest state.
+export function mergeEntry(a, b) {
+  if (!a) return b;
+  const stamp = (e) => [Date.parse(e.updatedAt), e.review?.dueAt ?? 0];
+  const [x, y] = [stamp(a), stamp(b)];
+  const newer = y[0] > x[0] || (y[0] === x[0] && y[1] > x[1]) ? b : a;
+  return { ...newer, days: [...new Set([...a.days, ...b.days])].sort() };
+}
+
+export function longestStreak(days) {
+  let best = 0;
+  let run = 0;
+  let previous;
+  for (const day of [...new Set(days)].sort()) {
+    const at = Date.parse(day);
+    run = at - previous === oneDay ? run + 1 : 1;
+    previous = at;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
 export function manualProblem(title, description) {
   title = String(title ?? "")
     .trim()

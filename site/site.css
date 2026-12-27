@@ -6,6 +6,10 @@
   --sky: #cdeeff;
   --lime: #b9fc5c;
 }
+/* The page reads as one pond; the native bar cut a stripe down its side. */
+html {
+  scrollbar-width: none;
+}
 body {
   margin: 0;
   color: var(--ink);
@@ -47,9 +51,26 @@ footer div {
   font-size: 14px;
   font-weight: 750;
 }
-header,
 .sky {
   background: var(--sky);
+}
+/* Floating glass bar over every scene. */
+header {
+  position: fixed;
+  z-index: 10;
+  top: 12px;
+  left: 50%;
+  translate: -50%;
+  width: min(94%, 1240px);
+  padding: 8px 10px 8px 20px;
+  border-radius: 999px;
+  border: 1px solid #ffffffb3;
+  background: linear-gradient(160deg, #ffffffd1, #ffffff99 45%, #e4f6ffb8);
+  backdrop-filter: blur(18px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 white,
+    inset 0 -1px 0 #092e311f,
+    0 10px 30px #052a3338;
 }
 header a,
 .intro a {
@@ -62,16 +83,40 @@ header a,
   letter-spacing: -1.3px;
   gap: 9px;
 }
-.top-link {
-  padding: 9px 17px;
-  border: 1.5px solid;
-  border-radius: 6px;
+nav {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #092e310f;
+  box-shadow: inset 0 1px 3px #092e311a;
 }
+nav a,
+.top-link {
+  padding: 8px 18px;
+  border-radius: 999px;
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    box-shadow 0.25s,
+    transform 0.25s;
+}
+nav a:is(:hover, :focus-visible) {
+  background: white;
+  box-shadow: 0 3px 10px #092e3126;
+}
+.top-link {
+  color: white;
+  background: var(--ink);
+}
+.top-link:is(:hover, :focus-visible) {
+  color: var(--ink);
+  background: var(--lime);
+}
+nav a:hover,
 .top-link:hover,
 .install-link:hover {
   transform: translateY(-2px);
 }
-nav a:hover,
 .try:hover {
   text-decoration: underline;
 }
@@ -81,7 +126,7 @@ section {
 }
 .intro {
   text-align: center;
-  padding: clamp(36px, 6vh, 95px) 0 0;
+  padding: calc(clamp(36px, 6vh, 95px) + 80px) 0 0;
   position: relative;
   z-index: 1;
 }
@@ -306,6 +351,41 @@ label {
   background: white;
   padding: 28px;
   border-radius: 16px;
+}
+/* Chrome can size and scroll its own picker; other browsers keep the native list. */
+@supports (appearance: base-select) {
+  .coach select,
+  .coach select::picker(select) {
+    appearance: base-select;
+  }
+  .coach select::picker(select) {
+    width: anchor-size(width);
+    max-height: min(320px, 50vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    border: 1px solid #092e3133;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 16px 40px #052a3340;
+    scrollbar-width: thin;
+  }
+  .coach option {
+    white-space: normal;
+    flex: none;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font: 600 15px/1.35 Man, sans-serif;
+  }
+  .coach option:is(:hover, :focus) {
+    background: #d9f4f6;
+  }
+  .coach option:checked {
+    background: var(--lime);
+  }
+  .coach option::checkmark {
+    display: none;
+  }
 }
 .coach select {
   font:
@@ -566,7 +646,7 @@ footer div {
   }
   header {
     gap: 8px;
-    padding: 18px 5vw;
+    padding: 6px 8px 6px 14px;
   }
   .brand {
     font-size: 21px;
@@ -579,7 +659,7 @@ footer div {
     font-size: 12px;
   }
   .intro {
-    padding: 48px 0 0;
+    padding: 120px 0 0;
   }
   h1 {
     font-size: 14vw;

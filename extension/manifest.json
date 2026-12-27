@@ -24,7 +24,9 @@
     "https://neetcode.io/*"
   ],
   "optional_host_permissions": [
-    "https://api.openai.com/*"
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "action": {
     "default_title": "Open LeetNudge",

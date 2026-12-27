@@ -1,4 +1,5 @@
 import { mountSpoilers } from "./course.js";
+import { renderMarkdown } from "./markdown.js";
 export function mountInterview({ byId, getProblem, send, mode }) {
   let round;
   const phases = [
@@ -32,7 +33,7 @@ export function mountInterview({ byId, getProblem, send, mode }) {
     byId("start").textContent = problem ? "Start interview" : "Open or paste a problem first";
     byId("round").hidden = !round || round.done;
     byId("report").hidden = !round?.done;
-    byId("feedback").textContent = round?.feedback || "";
+    renderMarkdown(byId("feedback"), round?.feedback || "");
     if (!round) return;
     const i = round.index;
     if (round.done) {
@@ -134,7 +135,7 @@ export function mountInterview({ byId, getProblem, send, mode }) {
     }
     button.disabled = false;
     if (current === round && round.index === index && round.done === done) {
-      feedback.textContent = round.feedback = result;
+      renderMarkdown(feedback, (round.feedback = result));
       saveRound();
     }
   }

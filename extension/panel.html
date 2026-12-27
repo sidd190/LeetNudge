@@ -87,9 +87,10 @@
               </li>
             </ol>
             <div class="hint-sheet" aria-live="polite">
-              <p id="hint">Choose Notice for the first hint.</p>
+              <div id="hint">Choose Notice for the first hint.</div>
             </div>
             <button type="button" id="open-problem-trace" hidden>Try a worked trace</button>
+            <button type="button" id="open-program">Visualize a program</button>
             <div class="actions">
               <button data-task="explain">Explain</button><button data-task="review">Review code</button
               ><button data-task="ask">Ask AI</button>
@@ -124,13 +125,6 @@
           ><a id="sheet-source" target="_blank" rel="noreferrer">Source ↗</a>
         </div>
         <select id="sheet"></select>
-        <div class="row">
-          <label for="platform">Solve on</label
-          ><select id="platform">
-            <option value="lc">LeetCode</option>
-            <option value="native">NeetCode</option>
-          </select>
-        </div>
         <div class="hero">
           <div class="row"><strong id="progress"></strong><small id="percent"></small></div>
           <progress id="bar" aria-label="Problems solved"></progress
@@ -144,6 +138,10 @@
         />
         <label class="filter"><input id="remaining" type="checkbox" /> Hide solved</label>
         <div id="topics"></div>
+        <div id="pager" class="row">
+          <button type="button" id="page-prev">‹ Previous</button><small id="page-info" role="status"></small
+          ><button type="button" id="page-next">Next ›</button>
+        </div>
       </section>
       <section hidden id="interview">
         <small>MOCK INTERVIEW</small>
@@ -185,10 +183,22 @@
             <button id="debrief" class="primary">AI debrief</button><button id="reset">New round</button>
           </div>
         </div>
-        <p id="feedback" role="status"></p>
+        <div id="feedback" role="status"></div>
       </section>
       <section id="lab" aria-labelledby="lab-title" hidden>
         <h1 id="lab-title">Trace lab</h1>
+        <form id="program">
+          <h2>Trace your program</h2>
+          <p id="program-problem"></p>
+          <label for="program-code">Code or approach (empty traces a standard solution)</label>
+          <textarea id="program-code" rows="6" maxlength="3000"></textarea>
+          <label for="program-input">Input (optional)</label>
+          <input id="program-input" maxlength="800" placeholder="nums = [2,7,11,15], target = 9" />
+          <button class="primary wide" id="program-run">Visualize</button>
+          <p id="program-status" role="status"></p>
+        </form>
+        <div id="program-view"></div>
+        <h2>Practice patterns</h2>
         <p>Predict each action before revealing what happens.</p>
         <div class="trace-board" id="trace-board">
           <div class="trace-heading">
@@ -209,8 +219,11 @@
       </section>
       <section id="journal" aria-labelledby="journal-title" hidden>
         <h1 id="journal-title">Practice journal</h1>
-        <p id="stats"></p>
+        <dl id="stats"></dl>
+        <div id="calendar" role="img"></div>
+        <p id="journal-empty">Log a problem from Practice to start your journal.</p>
         <ul id="entries"></ul>
+        <button type="button" id="more" class="wide" hidden>Show more</button>
       </section>
       <section id="settings" aria-labelledby="settings-title" hidden>
         <h1 id="settings-title">Settings</h1>
@@ -232,6 +245,15 @@
             <input id="api-key" type="password" autocomplete="off" maxlength="512" />
             <label for="model">Model ID</label>
             <input id="model" type="text" value="gpt-4.1-mini" maxlength="100" autocomplete="off" />
+          </fieldset>
+          <fieldset>
+            <legend>LeetNudge server</legend>
+            <p>
+              Optional. Receives your journal (with notes), and for hints and traces the problem statement, code
+              and input. Run <code>npm run server</code> and enter its address.
+            </p>
+            <label for="server">Server address</label>
+            <input id="server" type="text" placeholder="http://localhost:8787" autocomplete="off" />
           </fieldset>
           <fieldset>
             <legend>Daily reminder</legend>

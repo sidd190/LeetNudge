@@ -3,9 +3,21 @@ paintPond(document.querySelector("canvas"));
 import { course, mountSpoilers, sheets } from "./course.js";
 import { mountInterview } from "./interview.js";
 import { mountRoadmap } from "./roadmap.js";
-import { manualProblem, dueForReview, offlineHint, problemFromUrl, reviewDueAt, streak } from "./practice.js";
-import { providerOrigin, readModel } from "./coach.js";
+import {
+  dayKey,
+  dueForReview,
+  longestStreak,
+  manualProblem,
+  offlineHint,
+  problemFromUrl,
+  reviewDueAt,
+  streak,
+} from "./practice.js";
+import { parseTrace, providerOrigin, readModel } from "./coach.js";
+import { serverOrigin } from "./remote.js";
+import { showTrace } from "./program-trace.js";
 import { labs } from "./trace.js";
+import { renderMarkdown } from "./markdown.js";
 import { mountTrace } from "./trace-view.js";
 
 const byId = (id) => document.getElementById(id);
@@ -16,6 +28,7 @@ const settingsForm = byId("settings-form");
 const reminder = byId("reminder");
 const apiKey = byId("api-key");
 const model = byId("model");
+const server = byId("server");
 const hintButtons = [...document.querySelectorAll("[data-level]")];
 const statusButtons = [...document.querySelectorAll("[data-record]")];
 const trace = mountTrace(byId("trace-board"));
@@ -73,9 +86,10 @@ function showView(view) {
   }
   status("");
 
-  byId("sharing").hidden = !["practice", "interview"].includes(view) || mode.value === "offline";
+  byId("sharing").hidden = !["practice", "interview", "lab"].includes(view) || mode.value === "offline";
   window.scrollTo(0, 0);
   if (view === "interview") interview.render();
+  if (view === "lab") renderProgram();
   if (view === "roadmap") renderRoad();
   if (view === "journal") renderJournal();
 }
@@ -92,6 +106,32 @@ byId("open-problem-trace").addEventListener("click", () => {
 
 const reviewDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
+let shown = 10;
+byId("more").onclick = () => {
+  shown += 10;
+  renderJournal();
+};
+
+// Twelve weeks of practice, one column a week, ending today.
+function renderCalendar(days) {
+  const count = new Map();
+  for (const day of days) count.set(day, (count.get(day) ?? 0) + 1);
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  const today = dayKey(date);
+  date.setDate(date.getDate() - date.getDay() - 77);
+  const cells = [];
+  for (let key = dayKey(date); key <= today; date.setDate(date.getDate() + 1), key = dayKey(date)) {
+    const cell = document.createElement("span");
+    const n = count.get(key) ?? 0;
+    cell.dataset.level = Math.min(n, 3);
+    cell.title = `${key}: ${n} practiced`;
+    cells.push(cell);
+  }
+  byId("calendar").replaceChildren(...cells);
+  byId("calendar").setAttribute("aria-label", `Practice on ${cells.filter((c) => c.dataset.level > 0).length} of the last ${cells.length} days`);
+}
+
 function renderJournal() {
   renderTrail();
   const entries = Object.values(history).sort(
@@ -100,12 +140,27 @@ function renderJournal() {
       second.updatedAt.localeCompare(first.updatedAt),
   );
   const days = entries.flatMap((item) => item.days);
-  const daysInARow = streak(days);
-  byId("stats").textContent = entries.length
-    ? `${daysInARow}-day streak · ${entries.filter((item) => item.status === "solved").length} solved · ${entries.filter((item) => dueForReview(item)).length} due for review`
-    : "Log a problem from Practice to start your journal.";
+  byId("journal-empty").hidden = entries.length > 0;
+  byId("stats").replaceChildren(
+    ...[
+      ["Day streak", streak(days)],
+      ["Best streak", longestStreak(days)],
+      ["Solved", entries.filter((item) => item.status === "solved").length],
+      ["Due", entries.filter((item) => dueForReview(item)).length],
+    ].map(([name, value]) => {
+      const tile = document.createElement("div");
+      const label = document.createElement("dt");
+      const number = document.createElement("dd");
+      label.textContent = name;
+      number.textContent = value;
+      tile.append(label, number);
+      return tile;
+    }),
+  );
+  renderCalendar(days);
+  byId("more").hidden = entries.length <= shown;
   byId("entries").replaceChildren(
-    ...entries.map((item) => {
+    ...entries.slice(0, shown).map((item) => {
       const entry = document.createElement("li");
       const link = document.createElement("a");
       if (item.url) link.href = item.url;
@@ -253,6 +308,10 @@ function selectProblem(next) {
   maxLevel = 0;
   requestId++;
   hint.textContent = "Choose Notice for the first hint.";
+  byId("program-view").replaceChildren();
+  byId("program-code").value = "";
+  byId("program-input").value = "";
+  renderProgram();
   updateHintButtons();
   status("");
 }
@@ -310,7 +369,7 @@ for (const button of hintButtons) {
     const current = ++requestId;
     const target = problem;
     try {
-      if (mode.value !== "offline") {
+      if (mode.value !== "offline" && (attempt.value.trim() || !course.has(target.slug))) {
         const note = attempt.value;
         updateHintButtons(level, true);
         hint.textContent = "Reading your attempt…";
@@ -324,10 +383,17 @@ for (const button of hintButtons) {
           note,
         });
         if (current !== requestId) return;
-        hint.textContent = text;
+        renderMarkdown(hint, text);
         exchange = (exchange + "\nHint: " + text).slice(-5000);
       } else {
         hint.textContent = offlineHint(level, target.slug);
+        // A connected server can have problem-specific hints for pages the catalog lacks.
+        if (!course.has(target.slug) && server.value) {
+          const statement = description.value;
+          const text = await send({ type: "hint", provider: "offline", problem: { ...target, description: statement }, level });
+          if (current !== requestId) return;
+          renderMarkdown(hint, text);
+        }
       }
       maxLevel = Math.min(hintButtons.length - 1, Math.max(maxLevel, level + 1));
     } catch (error) {
@@ -378,7 +444,13 @@ for (const button of statusButtons) {
 
 async function saveSettings(value) {
   const hour = reminder.value === "" ? null : Number(reminder.value);
-  await send({ type: "save-settings", apiKey: value, model: model.value.trim(), reminderHour: hour });
+  await send({
+    type: "save-settings",
+    apiKey: value,
+    model: model.value.trim(),
+    reminderHour: hour,
+    server: server.value.trim(),
+  });
 }
 
 settingsForm.addEventListener("submit", async (event) => {
@@ -389,7 +461,11 @@ settingsForm.addEventListener("submit", async (event) => {
     if (key && !(await chrome.permissions.request({ origins: [providerOrigin] }))) {
       throw new Error("Allow OpenAI access or clear the key.");
     }
+    const address = server.value.trim();
+    if (address && !(await chrome.permissions.request({ origins: [new URL(serverOrigin(address)).protocol + "//" + new URL(address).hostname + "/*"] })))
+      throw new Error("Allow access to the server or clear its address.");
     await saveSettings(key);
+    if (address) await send({ type: "sync" });
     status(key ? "Settings saved. OpenAI is available for this browser session." : "Settings saved.");
   } catch (error) {
     status(error.message);
@@ -415,13 +491,13 @@ async function load() {
     "provider",
     "round",
     "sheet",
-    "platform",
+    "server",
   ]);
   const session = await chrome.storage.session.get("apiKey");
   interview.restore(local.round);
   mode.value = local.provider || "offline";
   byId("sharing").hidden = mode.value === "offline";
-  if (local.platform === "native") byId("platform").value = "native";
+  server.value = local.server ?? "";
   if (Object.hasOwn(sheets, local.sheet)) byId("sheet").value = local.sheet;
   history = local.history ?? {};
   renderTrail();
@@ -429,6 +505,7 @@ async function load() {
   reminder.value = local.reminderHour ?? "";
   apiKey.value = session.apiKey ?? "";
   await refreshProblem();
+  if (server.value) send({ type: "sync" }).catch((error) => status(error.message));
 }
 
 function updateContext() {
@@ -449,15 +526,50 @@ chrome.storage.onChanged.addListener((changes, area) => {
     byId("sheet").value = changes.sheet.newValue;
     renderRoad();
   }
-  if (area === "local" && changes.platform && byId("platform").value !== changes.platform.newValue) {
-    byId("platform").value = changes.platform.newValue === "native" ? "native" : "lc";
-    renderRoad();
-  }
   if (area === "local" && changes.history) {
     history = changes.history.newValue ?? {};
     renderJournal();
   }
 });
+
+function renderProgram() {
+  byId("program-problem").textContent = problem
+    ? "Problem: " + byId("problem-title").textContent
+    : "Open or paste a problem in Practice first.";
+  byId("program-run").disabled = !problem;
+}
+
+byId("open-program").onclick = () => {
+  byId("program-code").value = attempt.value;
+  showView("lab");
+};
+byId("program").onsubmit = async (event) => {
+  event.preventDefault();
+  const target = problem;
+  const note = byId("program-code").value;
+  const output = byId("program-status");
+  byId("program-run").disabled = true;
+  byId("program-view").replaceChildren();
+  output.textContent = "Tracing…";
+  try {
+    const text = await send({
+      type: "hint",
+      task: "trace",
+      provider: mode.value,
+      note,
+      question: byId("program-input").value,
+      problem: { ...target, description: description.value },
+    });
+    if (problem !== target) return;
+    showTrace(byId("program-view"), parseTrace(text));
+    output.textContent = "";
+  } catch (error) {
+    output.textContent = error.message;
+  } finally {
+    byId("program-run").disabled = !problem;
+    if (problem !== target) output.textContent = "";
+  }
+};
 
 load().catch((error) => status(error.message));
 
@@ -496,7 +608,7 @@ async function respond(task) {
   reply.hidden = false;
   byId("conceal").hidden = false;
   const entry = course.get(problem.slug);
-  if (mode.value === "offline") {
+  if (mode.value === "offline" || (task === "explain" && entry && !attempt.value.trim())) {
     if (task === "explain" && entry) {
       const headings = ["Pattern", "Dry run", "Approach", "Why it works", "Complexity"];
       reply.replaceChildren(
@@ -534,7 +646,7 @@ async function respond(task) {
       problem: { ...problem, description: description.value },
     });
     if (current !== replyId) return;
-    reply.textContent = answer;
+    renderMarkdown(reply, answer);
     exchange = (exchange + "\n" + question + "\n" + answer).slice(-5000);
     if (task === "ask") byId("question").value = "";
   } catch (error) {

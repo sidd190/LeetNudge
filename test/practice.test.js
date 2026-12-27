@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dayKey, dueForReview, offlineHint, problemFromUrl, rateReview, recordAttempt, reviewDueAt, streak } from "../extension/practice.js";
-import { clearCoachCache, getAiHint, readModel } from "../extension/coach.js";
+import { dayKey, dueForReview, offlineHint, problemFromUrl, rateReview, recordAttempt, reviewDueAt, streak, longestStreak, mergeEntry } from "../extension/practice.js";
+import { getAiHint, parseTrace, readModel } from "../extension/coach.js";
 
 test("problem context accepts LeetCode problem routes and rejects lookalikes", () => {
   assert.deepEqual(problemFromUrl("https://leetcode.com/problems/two-sum/submissions/?envId=daily"), {
@@ -39,8 +39,7 @@ test("practice levels give distinct actions without a provider", () => {
   assert.equal(offlineHint(1, "unknown-slug"), offlineHint(1));
 });
 
-test("coach sends bounded exercise text to a fixed origin and caches exact matches", async () => {
-  clearCoachCache();
+test("coach sends bounded exercise text to a fixed origin without keeping answers", async () => {
   const problem = { slug: "test", title: "test", description: "x".repeat(8100) };
   let requests = 0;
   const provider = async (url, init) => {
@@ -55,26 +54,29 @@ test("coach sends bounded exercise text to a fixed origin and caches exact match
   };
   const params = { problem, key: "test-key", model: "test-model", level: 1, note: "A note" };
   assert.equal(await getAiHint(params, provider), "Trace a smaller input.");
-  assert.equal(await getAiHint(params, provider), "Trace a smaller input.");
   assert.equal(requests, 1);
-  await getAiHint({ ...params, note: "A different note" }, provider);
-  assert.equal(requests, 2);
   await assert.rejects(getAiHint({ ...params, level: 2 }, async () => new Response(null, { status: 429 })), /quota/);
   assert.equal(readModel("bad/url"), "");
 });
 
-test("clearing settings while a request is pending does not restore the old cached hint", async () => {
-  clearCoachCache();
-  const params = { problem: { slug: "cache-race" }, key: "old-key", model: "test-model", level: 0 };
-  const answer = (content) => Response.json({ choices: [{ message: { content } }] });
-  let complete;
-  const pending = getAiHint(params, () => new Promise((resolve) => { complete = resolve; }));
-  clearCoachCache();
-  complete(answer("Old response"));
-  assert.equal(await pending, "Old response");
-  assert.equal(await getAiHint({ ...params, key: "new-key" }, async () => answer("New response")), "New response");
+test("journal copies merge without losing practice days, and streaks survive gaps", () => {
+  const phone = { days: ["2027-01-01"], updatedAt: "2027-01-01T10:00:00Z", note: "old" };
+  const laptop = { days: ["2027-01-02"], updatedAt: "2027-01-02T10:00:00Z", note: "new" };
+  for (const merged of [mergeEntry(phone, laptop), mergeEntry(laptop, phone)])
+    assert.deepEqual(merged, { ...laptop, days: ["2027-01-01", "2027-01-02"] });
+  assert.equal(longestStreak(["2027-03-01", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-02"]), 3);
+  assert.equal(longestStreak([]), 0);
 });
 
+test("model traces are bounded and unreadable ones are rejected", () => {
+  const step = { note: "n", arrays: [{ name: "a", values: [1, 2], active: [1, "x"] }], vars: { seen: { 2: 0 } } };
+  const trace = parseTrace("```json\n" + JSON.stringify({ title: "t", steps: Array(99).fill(step) }) + "\n```");
+  assert.equal(trace.steps.length, 40);
+  assert.deepEqual(trace.steps[0].arrays[0], { name: "a", values: ["1", "2"], active: [1] });
+  assert.deepEqual(trace.steps[0].vars, [["seen", '{"2":0}']]);
+  assert.throws(() => parseTrace("not json"), /readable/);
+  assert.throws(() => parseTrace('{"steps":[]}'), /no steps/);
+});
 
 test("due notes from older releases keep their schedule and a recalled review raises the interval", () => {
   const problem = problemFromUrl("https://leetcode.com/problems/two-sum/");

@@ -35,7 +35,7 @@ async function coach(message) {
       cli.once("error", reject);
       cli.once("close", (code) =>
         code === 0 && output.trim()
-          ? resolve(output.trim().slice(0, 5000))
+          ? resolve(output.trim().slice(0, message.task === "trace" ? 40_000 : 5000))
           : reject(Error("Codex unavailable. Check codex login status and your usage limit.")),
       );
       cli.stdin.on("error", reject);

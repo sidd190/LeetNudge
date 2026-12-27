@@ -1,5 +1,6 @@
-import { manualProblem, dayKey, problemFromUrl, rateReview, recordAttempt } from "./practice.js";
-import { clearCoachCache, getAiHint, providerOrigin, readModel } from "./coach.js";
+import { manualProblem, dayKey, mergeEntry, problemFromUrl, rateReview, recordAttempt } from "./practice.js";
+import { getAiHint, providerOrigin, readModel } from "./coach.js";
+import { serverOrigin, serverRequest } from "./remote.js";
 
 const reminderName = "leetnudge-reminder";
 const notificationId = "daily-practice";
@@ -53,6 +54,21 @@ function context(input) {
   return { ...problem, title: String(input.title || problem.title).slice(0, 200) };
 }
 
+// Saves stay local first; a server that is down never blocks the journal.
+function sync() {
+  const result = writes.then(async () => {
+    const { history = {} } = await chrome.storage.local.get("history");
+    const remote = await serverRequest("journal", { entries: history });
+    if (!remote) return history;
+    const next = { ...history };
+    for (const [slug, entry] of Object.entries(remote.entries)) next[slug] = mergeEntry(next[slug], entry);
+    await chrome.storage.local.set({ history: next });
+    return next;
+  });
+  writes = result.catch(() => {});
+  return result;
+}
+
 async function handle(message) {
   switch (message.type) {
     case "record": {
@@ -63,6 +79,7 @@ async function handle(message) {
       const { history = {} } = await chrome.storage.local.get("history");
       const next = recordAttempt(history, problem, message.status, message.note);
       await chrome.storage.local.set({ history: next });
+      void sync().catch(console.warn);
       return next;
     }
     case "review": {
@@ -73,6 +90,7 @@ async function handle(message) {
       const next = rateReview(history, message.slug, message.recalled);
       if (!next) throw new Error("This problem is not due for review.");
       await chrome.storage.local.set({ history: next });
+      void sync().catch(console.warn);
       return next;
     }
     case "save-settings": {
@@ -82,18 +100,30 @@ async function handle(message) {
         Number.isInteger(message.reminderHour) && message.reminderHour >= 0 && message.reminderHour <= 23
           ? message.reminderHour
           : null;
-      clearCoachCache();
       await chrome.storage.session.set({
         apiKey: String(message.apiKey ?? "")
           .trim()
           .slice(0, 512),
       });
-      await chrome.storage.local.set({ model, reminderHour });
+      const server = message.server ? serverOrigin(message.server) : "";
+      await chrome.storage.local.set({ model, reminderHour, server });
       await scheduleReminder(reminderHour);
       return null;
     }
     case "hint": {
       const problem = { ...context(message.problem), description: message.problem.description };
+      // Seeded and previously generated content comes from the server before any model is asked.
+      const reusable = message.task === "trace" || (!message.note?.trim() && [undefined, "hint", "explain"].includes(message.task));
+      if (reusable) {
+        try {
+          const found = await serverRequest("content", { ...message, task: message.task ?? "hint", problem });
+          if (found) return found.content;
+        } catch (error) {
+          if (message.provider === "offline") throw error;
+          console.warn(error);
+        }
+      }
+      if (message.provider === "offline") throw Error("Connect a server or choose Codex or an OpenAI key.");
       if (message.provider === "codex") {
         let result;
         try {
@@ -121,7 +151,7 @@ async function handle(message) {
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("panel.html")) return false;
   const mutation = ["record", "review", "save-settings"].includes(message?.type);
-  const result = mutation ? writes.then(() => handle(message)) : handle(message);
+  const result = message?.type === "sync" ? sync() : mutation ? writes.then(() => handle(message)) : handle(message);
   if (mutation) writes = result.catch(() => {});
   result.then(
     (value) => respond({ value }),

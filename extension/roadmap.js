@@ -1,24 +1,15 @@
-import { neetcode } from "./catalog.js";
 import { course, sheets, mountSpoilers } from "./course.js";
 
 export function mountRoadmap({ byId, getHistory }) {
-  const native = new Map(
-    [...neetcode].map(([id, slug]) => [slug, "https://neetcode.io/problems/" + id + "/question"]),
-  );
-  const platform = byId("platform");
-  platform.onchange = () => {
-    chrome.storage.local.set({ platform: platform.value });
-    renderRoad();
-  };
   const picker = byId("sheet");
   const search = byId("search");
   const topics = byId("topics");
   for (const [id, sheet] of Object.entries(sheets)) picker.add(new Option(sheet.name, id));
+  const pageSize = 10;
+  let page = 0;
   function renderRoad() {
     const { rows, name, url } = sheets[picker.value];
-    platform.parentElement.hidden = picker.value === "striver";
-    const linkFor = (slug) =>
-      platform.value === "native" && !platform.parentElement.hidden ? native.get(slug) : course.get(slug).url;
+    const linkFor = (slug) => course.get(slug).url;
     const history = getHistory();
     const solved = (slug) => history[slug]?.status === "solved";
     const pending = rows.filter(([slug]) => !solved(slug));
@@ -36,10 +27,21 @@ export function mountRoadmap({ byId, getHistory }) {
     byId("resume").textContent = (pending.length ? "Next · " : "Practice again · ") + title + " ↗";
     const query = search.value.trim().toLowerCase();
     topics.replaceChildren();
-    rows.forEach(([slug, topic, title], i) => {
+    const matches = rows
+      .map((row, i) => [...row, i])
+      .filter(([slug, topic, title]) => {
+        if (byId("remaining").checked && solved(slug)) return false;
+        return [title, topic, course.get(slug).difficulty, slug].join(" ").toLowerCase().includes(query);
+      });
+    page = Math.max(0, Math.min(page, Math.ceil(matches.length / pageSize) - 1));
+    const start = page * pageSize;
+    const end = Math.min(start + pageSize, matches.length);
+    byId("pager").hidden = matches.length <= pageSize;
+    byId("page-info").textContent = start + 1 + "–" + end + " of " + matches.length;
+    byId("page-prev").disabled = !page;
+    byId("page-next").disabled = end === matches.length;
+    matches.slice(start, end).forEach(([slug, topic, title, i]) => {
       const item = course.get(slug);
-      if (![title, topic, item.difficulty, slug].join(" ").toLowerCase().includes(query)) return;
-      if (byId("remaining").checked && solved(slug)) return;
       const row = document.createElement("div");
       row.className = "sheet-row";
       const num = document.createElement("small");
@@ -78,8 +80,18 @@ export function mountRoadmap({ byId, getHistory }) {
   picker.onchange = () => {
     chrome.storage.local.set({ sheet: picker.value });
     search.value = "";
+    restart();
+  };
+  const restart = () => {
+    page = 0;
     renderRoad();
   };
-  search.oninput = byId("remaining").onchange = renderRoad;
+  search.oninput = byId("remaining").onchange = restart;
+  for (const [id, step] of [["page-prev", -1], ["page-next", 1]])
+    byId(id).onclick = () => {
+      page += step;
+      renderRoad();
+      search.scrollIntoView();
+    };
   return renderRoad;
 }

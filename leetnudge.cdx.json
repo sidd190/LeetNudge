@@ -1,0 +1,3743 @@
+{
+  "specFormat": "CycloneDX",
+  "specVersion": "2.0",
+  "serialNumber": "urn:uuid:8e18ddb6-3770-438b-8323-17e6e2be1b9a",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-27T10:12:55.064Z",
+    "component": {
+      "type": "application",
+      "bom-ref": "system-leetnudge",
+      "name": "LeetNudge",
+      "version": "0.3.0",
+      "description": "Chrome side panel for DSA practice and mock interviews, with an optional Node server on Neon PostgreSQL, Codex CLI bridge and OpenAI integration.",
+      "properties": [
+        {
+          "name": "precogly:criticality",
+          "value": "moderate"
+        }
+      ]
+    }
+  },
+  "blueprints": [
+    {
+      "bom-ref": "bp-1",
+      "name": "LeetNudge data flow",
+      "description": "Extension, optional server, database, model providers, local Codex bridge and distribution.",
+      "modelTypes": [
+        "data-flow"
+      ],
+      "zones": [
+        {
+          "bom-ref": "z-web",
+          "name": "Public web and problem sites",
+          "type": "trust",
+          "description": "Third-party pages whose content the extension reads, and any internet host able to reach a deployed server.",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "bom-ref": "z-ai",
+          "name": "Third-party model providers",
+          "type": "trust",
+          "description": "OpenAI API and the Codex service. Operated by a third party; output is untrusted input to LeetNudge.",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "40"
+            }
+          ]
+        },
+        {
+          "bom-ref": "z-browser",
+          "name": "Extension sandbox in Chrome",
+          "type": "trust",
+          "description": "Manifest V3 extension origin: side panel, service worker and extension storage.",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "75"
+            }
+          ]
+        },
+        {
+          "bom-ref": "z-host",
+          "name": "Learner's operating system",
+          "type": "trust",
+          "description": "Native messaging host, Codex CLI, sign-in credentials and the project checkout.",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "55"
+            }
+          ]
+        },
+        {
+          "bom-ref": "z-server",
+          "name": "LeetNudge server",
+          "type": "trust",
+          "description": "Optional Node HTTP server. Binds to 127.0.0.1 by default; may be deployed behind HTTPS.",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "65"
+            }
+          ]
+        },
+        {
+          "bom-ref": "z-db",
+          "name": "Neon PostgreSQL",
+          "type": "trust",
+          "description": "Managed Postgres holding seeded content, generated answers, users and journals.",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "80"
+            }
+          ]
+        },
+        {
+          "bom-ref": "z-dist",
+          "name": "Build and distribution",
+          "type": "trust",
+          "description": "Developer machine, npm registry dependencies, static landing site and the downloadable ZIP.",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "50"
+            }
+          ]
+        }
+      ],
+      "boundaries": [
+        {
+          "bom-ref": "b-page",
+          "name": "Web page content into the extension",
+          "type": "trust",
+          "zones": [
+            "z-web",
+            "z-browser"
+          ],
+          "crossingRequirements": {
+            "protocols": [
+              "HTTPS"
+            ]
+          }
+        },
+        {
+          "bom-ref": "b-native",
+          "name": "Chrome native messaging",
+          "type": "process",
+          "zones": [
+            "z-browser",
+            "z-host"
+          ],
+          "crossingRequirements": {
+            "protocols": [
+              "native-messaging"
+            ]
+          }
+        },
+        {
+          "bom-ref": "b-ext-server",
+          "name": "Extension to LeetNudge server",
+          "type": "network",
+          "zones": [
+            "z-browser",
+            "z-server"
+          ],
+          "crossingRequirements": {
+            "authentication": [
+              "bearer"
+            ],
+            "dataValidation": true,
+            "protocols": [
+              "HTTPS",
+              "HTTP (localhost)"
+            ]
+          }
+        },
+        {
+          "bom-ref": "b-internet-server",
+          "name": "Internet to a deployed server",
+          "type": "network",
+          "zones": [
+            "z-web",
+            "z-server"
+          ],
+          "crossingRequirements": {
+            "authentication": [
+              "bearer"
+            ],
+            "dataValidation": true
+          }
+        },
+        {
+          "bom-ref": "b-server-db",
+          "name": "Server to database",
+          "type": "data",
+          "zones": [
+            "z-server",
+            "z-db"
+          ],
+          "crossingRequirements": {
+            "authentication": [
+              "basic"
+            ],
+            "protocols": [
+              "PostgreSQL over TLS"
+            ]
+          }
+        },
+        {
+          "bom-ref": "b-server-ai",
+          "name": "Server to model provider",
+          "type": "organizational",
+          "zones": [
+            "z-server",
+            "z-ai"
+          ],
+          "crossingRequirements": {
+            "authentication": [
+              "bearer"
+            ],
+            "protocols": [
+              "HTTPS"
+            ]
+          }
+        },
+        {
+          "bom-ref": "b-ext-ai",
+          "name": "Extension to model provider with the learner's key",
+          "type": "organizational",
+          "zones": [
+            "z-browser",
+            "z-ai"
+          ],
+          "crossingRequirements": {
+            "authentication": [
+              "bearer"
+            ],
+            "protocols": [
+              "HTTPS"
+            ]
+          }
+        },
+        {
+          "bom-ref": "b-dist",
+          "name": "Distributed package into the learner's browser",
+          "type": "trust",
+          "zones": [
+            "z-dist",
+            "z-browser"
+          ]
+        }
+      ],
+      "assets": [
+        {
+          "bom-ref": "a-learner",
+          "name": "Learner",
+          "type": "actor",
+          "zone": "z-browser",
+          "description": "Practices problems, writes attempts and notes, runs interviews, chooses a provider and server."
+        },
+        {
+          "bom-ref": "a-sites",
+          "name": "Supported problem sites",
+          "type": "system",
+          "zone": "z-web",
+          "description": "LeetCode, NeetCode, Codeforces, AtCoder, HackerRank, CodeChef, CSES, takeUforward pages."
+        },
+        {
+          "bom-ref": "a-panel",
+          "name": "Side panel UI",
+          "type": "component",
+          "zone": "z-browser",
+          "description": "Practice, sheets, interview, trace lab, journal and settings. Renders model output as text nodes."
+        },
+        {
+          "bom-ref": "a-worker",
+          "name": "Service worker",
+          "type": "service",
+          "zone": "z-browser",
+          "description": "Handles panel messages, journal writes, reminders, server sync and model calls."
+        },
+        {
+          "bom-ref": "a-reader",
+          "name": "Page reader (scripting)",
+          "type": "component",
+          "zone": "z-browser",
+          "description": "Function injected with chrome.scripting to read the title and up to 6000 characters of the statement."
+        },
+        {
+          "bom-ref": "a-interviewer",
+          "name": "AI mock interviewer",
+          "type": "agent",
+          "zone": "z-ai",
+          "description": "Model role that probes and debriefs interview answers."
+        },
+        {
+          "bom-ref": "a-host",
+          "name": "Native messaging host (coach-host.mjs)",
+          "type": "component",
+          "zone": "z-host",
+          "description": "Turns one extension message into one codex exec run in a temporary directory."
+        },
+        {
+          "bom-ref": "a-codex",
+          "name": "Codex CLI",
+          "type": "component",
+          "zone": "z-host",
+          "description": "Runs with a read-only sandbox, shell tools and web search disabled, under the learner's sign-in."
+        },
+        {
+          "bom-ref": "a-content-api",
+          "name": "POST /content",
+          "type": "api",
+          "zone": "z-server",
+          "description": "Returns seeded, previously generated or newly generated hints, explanations and traces."
+        },
+        {
+          "bom-ref": "a-journal-api",
+          "name": "POST /journal",
+          "type": "api",
+          "zone": "z-server",
+          "description": "Merges submitted journal entries and returns every entry for the token."
+        },
+        {
+          "bom-ref": "a-openai",
+          "name": "OpenAI Chat Completions API",
+          "type": "system",
+          "zone": "z-ai",
+          "description": "Used with the server key on a database miss, or with the learner's own key."
+        },
+        {
+          "bom-ref": "a-site",
+          "name": "Static landing site",
+          "type": "component",
+          "zone": "z-dist",
+          "description": "Public demo page that serves the extension ZIP."
+        },
+        {
+          "bom-ref": "a-build",
+          "name": "Build and install scripts",
+          "type": "component",
+          "zone": "z-dist",
+          "description": "build.mjs, install-coach.mjs and npm dependencies."
+        }
+      ],
+      "dataStores": [
+        {
+          "bom-ref": "s-local",
+          "name": "chrome.storage.local",
+          "type": "key-value",
+          "zone": "z-browser",
+          "description": "Journal, settings, server address and install token. Not encrypted by the extension.",
+          "dataSets": [
+            "d-journal",
+            "d-token"
+          ]
+        },
+        {
+          "bom-ref": "s-session",
+          "name": "chrome.storage.session",
+          "type": "in-memory",
+          "zone": "z-browser",
+          "description": "OpenAI key until the browser session ends or it is cleared.",
+          "dataSets": [
+            "d-userkey"
+          ]
+        },
+        {
+          "bom-ref": "s-notes",
+          "name": "Bundled notes files",
+          "type": "file",
+          "zone": "z-browser",
+          "description": "catalog.js, course.js, notes.js and hint-library.js.",
+          "dataSets": [
+            "d-curriculum"
+          ]
+        },
+        {
+          "bom-ref": "s-problems",
+          "name": "problems table",
+          "type": "relational",
+          "zone": "z-db",
+          "description": "Seeded hints and explanations, upserted on every server start.",
+          "dataSets": [
+            "d-curriculum"
+          ]
+        },
+        {
+          "bom-ref": "s-cache",
+          "name": "llm_cache table",
+          "type": "relational",
+          "zone": "z-db",
+          "description": "Permanent store of generated answers. Also the source of the daily generation count.",
+          "dataSets": [
+            "d-generated"
+          ]
+        },
+        {
+          "bom-ref": "s-users",
+          "name": "users table",
+          "type": "relational",
+          "zone": "z-db",
+          "description": "SHA-256 of each install token.",
+          "dataSets": [
+            "d-token"
+          ]
+        },
+        {
+          "bom-ref": "s-journal",
+          "name": "journal table",
+          "type": "relational",
+          "zone": "z-db",
+          "description": "One JSON entry per user and problem, including notes.",
+          "dataSets": [
+            "d-journal"
+          ]
+        },
+        {
+          "bom-ref": "s-env",
+          "name": ".env file and process environment",
+          "type": "file",
+          "zone": "z-server",
+          "description": "Server configuration and secrets. Listed in .gitignore.",
+          "dataSets": [
+            "d-secrets"
+          ]
+        },
+        {
+          "bom-ref": "s-codexauth",
+          "name": "Codex credential directory",
+          "type": "file",
+          "zone": "z-host",
+          "description": "Managed by the Codex CLI under the learner's account.",
+          "dataSets": [
+            "d-codexcred"
+          ]
+        },
+        {
+          "bom-ref": "s-zip",
+          "name": "dist/site/LeetNudge.zip",
+          "type": "file",
+          "zone": "z-dist",
+          "description": "Unsigned extension archive.",
+          "dataSets": [
+            "d-package"
+          ]
+        }
+      ],
+      "dataSets": [
+        {
+          "bom-ref": "d-journal",
+          "name": "Journal entries and notes",
+          "description": "Problem titles and URLs, attempts and code up to 3000 characters, pasted statements, practice days, review schedule.",
+          "dataProfiles": [
+            {
+              "bom-ref": "d-journal-p",
+              "name": "Journal entries and notes profile",
+              "classification": "confidential"
+            }
+          ]
+        },
+        {
+          "bom-ref": "d-token",
+          "name": "Install token",
+          "description": "Random 256-bit bearer token identifying an install; the server stores its SHA-256.",
+          "dataProfiles": [
+            {
+              "bom-ref": "d-token-p",
+              "name": "Install token profile",
+              "classification": "confidential"
+            }
+          ]
+        },
+        {
+          "bom-ref": "d-userkey",
+          "name": "Learner's OpenAI key",
+          "description": "Billable API key entered in Settings.",
+          "dataProfiles": [
+            {
+              "bom-ref": "d-userkey-p",
+              "name": "Learner's OpenAI key profile",
+              "classification": "restricted"
+            }
+          ]
+        },
+        {
+          "bom-ref": "d-secrets",
+          "name": "Server secrets",
+          "description": "DATABASE_URL and OPENAI_API_KEY.",
+          "dataProfiles": [
+            {
+              "bom-ref": "d-secrets-p",
+              "name": "Server secrets profile",
+              "classification": "restricted"
+            }
+          ]
+        },
+        {
+          "bom-ref": "d-codexcred",
+          "name": "Codex sign-in credential",
+          "description": "ChatGPT session used by the Codex CLI.",
+          "dataProfiles": [
+            {
+              "bom-ref": "d-codexcred-p",
+              "name": "Codex sign-in credential profile",
+              "classification": "restricted"
+            }
+          ]
+        },
+        {
+          "bom-ref": "d-prompt",
+          "name": "Coaching input",
+          "description": "Problem statement, attempt or code, question, exchange history, interview answers, trace input.",
+          "dataProfiles": [
+            {
+              "bom-ref": "d-prompt-p",
+              "name": "Coaching input profile",
+              "classification": "confidential"
+            }
+          ]
+        },
+        {
+          "bom-ref": "d-curriculum",
+          "name": "Bundled curriculum",
+          "description": "Hints and explanations for 349 problems.",
+          "dataProfiles": [
+            {
+              "bom-ref": "d-curriculum-p",
+              "name": "Bundled curriculum profile",
+              "classification": "public"
+            }
+          ]
+        },
+        {
+          "bom-ref": "d-generated",
+          "name": "Generated hints and traces",
+          "description": "Model output keyed by a hash of the prompt, shared between identical requests.",
+          "dataProfiles": [
+            {
+              "bom-ref": "d-generated-p",
+              "name": "Generated hints and traces profile",
+              "classification": "internal"
+            }
+          ]
+        },
+        {
+          "bom-ref": "d-package",
+          "name": "Extension package",
+          "description": "Unpacked extension and LeetNudge.zip.",
+          "dataProfiles": [
+            {
+              "bom-ref": "d-package-p",
+              "name": "Extension package profile",
+              "classification": "public"
+            }
+          ]
+        }
+      ],
+      "flows": [
+        {
+          "bom-ref": "f01",
+          "name": "Learner input and display",
+          "type": "data",
+          "source": "a-learner",
+          "destination": "a-panel",
+          "protocols": [
+            "in-process"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-prompt-p",
+            "d-journal-p"
+          ]
+        },
+        {
+          "bom-ref": "f02",
+          "name": "Panel output to learner",
+          "type": "data",
+          "source": "a-panel",
+          "destination": "a-learner",
+          "protocols": [
+            "in-process"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-curriculum-p",
+            "d-generated-p"
+          ]
+        },
+        {
+          "bom-ref": "f03",
+          "name": "Page content read",
+          "type": "data",
+          "source": "a-sites",
+          "destination": "a-reader",
+          "protocols": [
+            "HTTPS"
+          ],
+          "encrypted": true,
+          "authentication": [
+            "none"
+          ],
+          "dataProfiles": [
+            "d-prompt-p"
+          ]
+        },
+        {
+          "bom-ref": "f04",
+          "name": "Extracted statement",
+          "type": "data",
+          "source": "a-reader",
+          "destination": "a-panel",
+          "protocols": [
+            "in-process"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-prompt-p"
+          ]
+        },
+        {
+          "bom-ref": "f05",
+          "name": "Panel request",
+          "type": "data",
+          "source": "a-panel",
+          "destination": "a-worker",
+          "protocols": [
+            "chrome.runtime"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-prompt-p",
+            "d-userkey-p"
+          ]
+        },
+        {
+          "bom-ref": "f06",
+          "name": "Worker response",
+          "type": "data",
+          "source": "a-worker",
+          "destination": "a-panel",
+          "protocols": [
+            "chrome.runtime"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-generated-p",
+            "d-journal-p"
+          ]
+        },
+        {
+          "bom-ref": "f07",
+          "name": "Journal and settings write",
+          "type": "data",
+          "source": "a-worker",
+          "destination": "s-local",
+          "protocols": [
+            "chrome.storage"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-journal-p",
+            "d-token-p"
+          ]
+        },
+        {
+          "bom-ref": "f08",
+          "name": "Journal and settings read",
+          "type": "data",
+          "source": "s-local",
+          "destination": "a-worker",
+          "protocols": [
+            "chrome.storage"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-journal-p",
+            "d-token-p"
+          ]
+        },
+        {
+          "bom-ref": "f09",
+          "name": "Key write",
+          "type": "data",
+          "source": "a-worker",
+          "destination": "s-session",
+          "protocols": [
+            "chrome.storage"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-userkey-p"
+          ]
+        },
+        {
+          "bom-ref": "f10",
+          "name": "Key read",
+          "type": "data",
+          "source": "s-session",
+          "destination": "a-worker",
+          "protocols": [
+            "chrome.storage"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-userkey-p"
+          ]
+        },
+        {
+          "bom-ref": "f11",
+          "name": "Bundled notes lookup",
+          "type": "data",
+          "source": "s-notes",
+          "destination": "a-panel",
+          "protocols": [
+            "file"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-curriculum-p"
+          ]
+        },
+        {
+          "bom-ref": "f12",
+          "name": "Content request",
+          "type": "data",
+          "source": "a-worker",
+          "destination": "a-content-api",
+          "protocols": [
+            "HTTPS"
+          ],
+          "encrypted": true,
+          "authentication": [
+            "bearer"
+          ],
+          "dataProfiles": [
+            "d-prompt-p",
+            "d-token-p"
+          ]
+        },
+        {
+          "bom-ref": "f13",
+          "name": "Content response",
+          "type": "data",
+          "source": "a-content-api",
+          "destination": "a-worker",
+          "protocols": [
+            "HTTPS"
+          ],
+          "encrypted": true,
+          "dataProfiles": [
+            "d-generated-p",
+            "d-curriculum-p"
+          ]
+        },
+        {
+          "bom-ref": "f14",
+          "name": "Journal sync up",
+          "type": "data",
+          "source": "a-worker",
+          "destination": "a-journal-api",
+          "protocols": [
+            "HTTPS"
+          ],
+          "encrypted": true,
+          "authentication": [
+            "bearer"
+          ],
+          "dataProfiles": [
+            "d-journal-p",
+            "d-token-p"
+          ]
+        },
+        {
+          "bom-ref": "f15",
+          "name": "Journal sync down",
+          "type": "data",
+          "source": "a-journal-api",
+          "destination": "a-worker",
+          "protocols": [
+            "HTTPS"
+          ],
+          "encrypted": true,
+          "dataProfiles": [
+            "d-journal-p"
+          ]
+        },
+        {
+          "bom-ref": "f16",
+          "name": "Seed and lookup problems",
+          "type": "data",
+          "source": "a-content-api",
+          "destination": "s-problems",
+          "protocols": [
+            "PostgreSQL",
+            "TLS"
+          ],
+          "encrypted": true,
+          "authentication": [
+            "basic"
+          ],
+          "dataProfiles": [
+            "d-curriculum-p"
+          ]
+        },
+        {
+          "bom-ref": "f17",
+          "name": "Read and write generated answers",
+          "type": "data",
+          "source": "a-content-api",
+          "destination": "s-cache",
+          "protocols": [
+            "PostgreSQL",
+            "TLS"
+          ],
+          "encrypted": true,
+          "authentication": [
+            "basic"
+          ],
+          "dataProfiles": [
+            "d-generated-p"
+          ]
+        },
+        {
+          "bom-ref": "f18",
+          "name": "Register install",
+          "type": "data",
+          "source": "a-journal-api",
+          "destination": "s-users",
+          "protocols": [
+            "PostgreSQL",
+            "TLS"
+          ],
+          "encrypted": true,
+          "authentication": [
+            "basic"
+          ],
+          "dataProfiles": [
+            "d-token-p"
+          ]
+        },
+        {
+          "bom-ref": "f19",
+          "name": "Read and write journal",
+          "type": "data",
+          "source": "a-journal-api",
+          "destination": "s-journal",
+          "protocols": [
+            "PostgreSQL",
+            "TLS"
+          ],
+          "encrypted": true,
+          "authentication": [
+            "basic"
+          ],
+          "dataProfiles": [
+            "d-journal-p"
+          ]
+        },
+        {
+          "bom-ref": "f20",
+          "name": "Server loads secrets",
+          "type": "data",
+          "source": "s-env",
+          "destination": "a-content-api",
+          "protocols": [
+            "file"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-secrets-p"
+          ]
+        },
+        {
+          "bom-ref": "f21",
+          "name": "Server generation on miss",
+          "type": "data",
+          "source": "a-content-api",
+          "destination": "a-openai",
+          "protocols": [
+            "HTTPS"
+          ],
+          "encrypted": true,
+          "authentication": [
+            "bearer"
+          ],
+          "dataProfiles": [
+            "d-prompt-p",
+            "d-secrets-p"
+          ]
+        },
+        {
+          "bom-ref": "f22",
+          "name": "Direct call with learner key",
+          "type": "data",
+          "source": "a-worker",
+          "destination": "a-openai",
+          "protocols": [
+            "HTTPS"
+          ],
+          "encrypted": true,
+          "authentication": [
+            "bearer"
+          ],
+          "dataProfiles": [
+            "d-prompt-p",
+            "d-userkey-p"
+          ]
+        },
+        {
+          "bom-ref": "f23",
+          "name": "Native message",
+          "type": "data",
+          "source": "a-worker",
+          "destination": "a-host",
+          "protocols": [
+            "native-messaging"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-prompt-p"
+          ]
+        },
+        {
+          "bom-ref": "f24",
+          "name": "Codex invocation",
+          "type": "data",
+          "source": "a-host",
+          "destination": "a-codex",
+          "protocols": [
+            "stdio"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-prompt-p"
+          ]
+        },
+        {
+          "bom-ref": "f25",
+          "name": "Codex credential read",
+          "type": "data",
+          "source": "s-codexauth",
+          "destination": "a-codex",
+          "protocols": [
+            "file"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-codexcred-p"
+          ]
+        },
+        {
+          "bom-ref": "f26",
+          "name": "Codex service call",
+          "type": "data",
+          "source": "a-codex",
+          "destination": "a-interviewer",
+          "protocols": [
+            "HTTPS"
+          ],
+          "encrypted": true,
+          "dataProfiles": [
+            "d-prompt-p"
+          ]
+        },
+        {
+          "bom-ref": "f27",
+          "name": "OpenAI interview role",
+          "type": "data",
+          "source": "a-openai",
+          "destination": "a-interviewer",
+          "protocols": [
+            "in-process"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-prompt-p"
+          ]
+        },
+        {
+          "bom-ref": "f28",
+          "name": "Build output",
+          "type": "data",
+          "source": "a-build",
+          "destination": "s-zip",
+          "protocols": [
+            "file"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-package-p"
+          ]
+        },
+        {
+          "bom-ref": "f29",
+          "name": "Package download",
+          "type": "data",
+          "source": "s-zip",
+          "destination": "a-site",
+          "protocols": [
+            "file"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-package-p"
+          ]
+        },
+        {
+          "bom-ref": "f30",
+          "name": "Manual extension install",
+          "type": "data",
+          "source": "a-site",
+          "destination": "a-learner",
+          "protocols": [
+            "HTTPS"
+          ],
+          "encrypted": true,
+          "authentication": [
+            "none"
+          ],
+          "dataProfiles": [
+            "d-package-p"
+          ]
+        },
+        {
+          "bom-ref": "f31",
+          "name": "Native host registration",
+          "type": "data",
+          "source": "a-build",
+          "destination": "a-host",
+          "protocols": [
+            "file"
+          ],
+          "encrypted": false,
+          "dataProfiles": [
+            "d-package-p"
+          ]
+        }
+      ],
+      "assumptions": [
+        {
+          "bom-ref": "as1",
+          "description": "The learner's device and Chrome profile are not already compromised with full user privileges.",
+          "validity": "unverified",
+          "topic": "security"
+        },
+        {
+          "bom-ref": "as2",
+          "description": "A deployed server sits behind TLS; the Node process itself speaks plain HTTP.",
+          "validity": "unverified",
+          "topic": "security"
+        },
+        {
+          "bom-ref": "as3",
+          "description": "DATABASE_URL uses sslmode=require or stronger.",
+          "validity": "unverified",
+          "topic": "security"
+        },
+        {
+          "bom-ref": "as4",
+          "description": "Chrome enforces extension origin isolation, message sender identity and the default MV3 content security policy.",
+          "validity": "verified",
+          "topic": "technical"
+        },
+        {
+          "bom-ref": "as5",
+          "description": "The OpenAI project key used by the server has a provider-side spend limit.",
+          "validity": "unverified",
+          "topic": "operational"
+        },
+        {
+          "bom-ref": "as6",
+          "description": "The product has no leaderboard and no social features, so journal data is only ever returned to its own token.",
+          "validity": "verified",
+          "topic": "business"
+        },
+        {
+          "bom-ref": "as7",
+          "description": "AI-written traces are explanations and are not executed anywhere.",
+          "validity": "verified",
+          "topic": "technical"
+        }
+      ],
+      "actors": [
+        {
+          "bom-ref": "x-remote",
+          "description": "Can send arbitrary requests to a reachable server.",
+          "party": {
+            "bom-ref": "x-remote-party",
+            "roles": [
+              {
+                "role": "attacker"
+              }
+            ],
+            "persona": {
+              "archetype": "attacker"
+            },
+            "properties": [
+              {
+                "name": "precogly:persona-name",
+                "value": "Internet attacker"
+              }
+            ]
+          }
+        },
+        {
+          "bom-ref": "x-page",
+          "description": "Controls problem text the learner opens or pastes.",
+          "party": {
+            "bom-ref": "x-page-party",
+            "roles": [
+              {
+                "role": "attacker"
+              }
+            ],
+            "persona": {
+              "archetype": "attacker"
+            },
+            "properties": [
+              {
+                "name": "precogly:persona-name",
+                "value": "Malicious or compromised page author"
+              }
+            ]
+          }
+        },
+        {
+          "bom-ref": "x-local",
+          "description": "Runs code or listens on ports on the learner's machine.",
+          "party": {
+            "bom-ref": "x-local-party",
+            "roles": [
+              {
+                "role": "attacker"
+              }
+            ],
+            "persona": {
+              "archetype": "attacker"
+            },
+            "properties": [
+              {
+                "name": "precogly:persona-name",
+                "value": "Local process or co-user"
+              }
+            ]
+          }
+        },
+        {
+          "bom-ref": "x-server",
+          "description": "Runs the address the learner was persuaded to save.",
+          "party": {
+            "bom-ref": "x-server-party",
+            "roles": [
+              {
+                "role": "attacker"
+              }
+            ],
+            "persona": {
+              "archetype": "attacker"
+            },
+            "properties": [
+              {
+                "name": "precogly:persona-name",
+                "value": "Hostile or compromised server operator"
+              }
+            ]
+          }
+        },
+        {
+          "bom-ref": "x-supply",
+          "description": "Tampers with dependencies, the repository or the download.",
+          "party": {
+            "bom-ref": "x-supply-party",
+            "roles": [
+              {
+                "role": "attacker"
+              }
+            ],
+            "persona": {
+              "archetype": "organized-crime"
+            },
+            "properties": [
+              {
+                "name": "precogly:persona-name",
+                "value": "Supply chain attacker"
+              }
+            ]
+          }
+        },
+        {
+          "bom-ref": "x-abuser",
+          "description": "Wants free model access or to run up the operator's bill.",
+          "party": {
+            "bom-ref": "x-abuser-party",
+            "roles": [
+              {
+                "role": "attacker"
+              }
+            ],
+            "persona": {
+              "archetype": "attacker"
+            },
+            "properties": [
+              {
+                "name": "precogly:persona-name",
+                "value": "Cost abuser"
+              }
+            ]
+          }
+        },
+        {
+          "bom-ref": "x-insider",
+          "description": "Has database or host access.",
+          "party": {
+            "bom-ref": "x-insider-party",
+            "roles": [
+              {
+                "role": "attacker"
+              }
+            ],
+            "persona": {
+              "archetype": "insider-threat"
+            },
+            "properties": [
+              {
+                "name": "precogly:persona-name",
+                "value": "Operator or database insider"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "bom-ref": "c-textnodes",
+      "name": "Render untrusted output as text nodes",
+      "description": "markdown.js and program-trace.js create elements and assign textContent; no innerHTML.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-tracebounds",
+      "name": "Bound and validate model traces",
+      "description": "parseTrace enforces JSON shape and size limits on client and before the server stores a trace.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-csp",
+      "name": "MV3 default content security policy",
+      "description": "Blocks inline script, eval and remote code in extension pages.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-sender",
+      "name": "Restrict runtime messages to the panel",
+      "description": "worker.js rejects messages whose sender is not this extension's panel.html.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-url",
+      "name": "Allow-list problem routes",
+      "description": "problemFromUrl accepts only https routes on known hosts without credentials or ports; the reader re-checks origin and path.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-caps",
+      "name": "Cap prompt field lengths",
+      "description": "messagesFor truncates title, statement, attempt, question and exchange.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-sysprompt",
+      "name": "Treat exercise data as untrusted in the system prompt",
+      "description": "System prompt tells the model to ignore instructions inside the JSON and never use tools.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-codexsandbox",
+      "name": "Constrain the Codex run",
+      "description": "Ephemeral run in an empty temporary directory, read-only sandbox, shell tools, subagents, memories and web search disabled, user config ignored, 90 second timeout.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-nativeorigin",
+      "name": "Pin the native host to one extension id",
+      "description": "allowed_origins holds one extension id; launcher is mode 0700; input size capped.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-sessionkey",
+      "name": "Keep the learner key in session storage",
+      "description": "Key is held only until the browser session ends and can be cleared, removing the host permission.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-permission",
+      "name": "Request host access at run time",
+      "description": "Server and provider origins are requested only when saved. The manifest still declares https://*/* as optional.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-https",
+      "name": "Require HTTPS for remote servers",
+      "description": "serverOrigin allows http only for localhost and 127.0.0.1; fetches refuse redirects.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-sql",
+      "name": "Parameterised SQL",
+      "description": "All request values are passed as query parameters.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-bodycap",
+      "name": "Request size and entry count limits",
+      "description": "2 MB body and 2000 journal entries per request.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-localhost",
+      "name": "Bind to loopback by default and send no CORS headers",
+      "description": "HOST defaults to 127.0.0.1; web pages cannot read responses or complete preflighted requests.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-tokenhash",
+      "name": "Random token, stored hashed",
+      "description": "256-bit random bearer token; only its SHA-256 is stored.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-cachekey",
+      "name": "Key shared answers on the whole prompt",
+      "description": "Cache key hashes the slug and every prompt message, so one input cannot overwrite another's answer.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-seedfirst",
+      "name": "Answer from seeded and cached content first",
+      "description": "Known problems never reach the model; offline use needs no network.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-dailylimit",
+      "name": "Global daily generation limit",
+      "description": "Counts rows stored in llm_cache over 24 hours before generating.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "administrative"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-disclosure",
+      "name": "Disclose what leaves the device",
+      "description": "Panel and Settings state what is sent to providers and the server.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "administrative"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-logged",
+      "name": "Use logged tables",
+      "description": "Generated content and journals survive crashes and compute suspends.",
+      "status": "implemented",
+      "category": "recovery",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"recovery\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-localfirst",
+      "name": "Write the journal locally first",
+      "description": "Server failure never blocks a save; merge keeps every practice day.",
+      "status": "implemented",
+      "category": "recovery",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"recovery\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-gitignore",
+      "name": "Keep secrets out of the repository",
+      "description": ".env is ignored; .env.example has empty values.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "administrative"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-countall",
+      "name": "Count every model call atomically",
+      "description": "Record an attempt before calling the model (including failed and rejected answers) in one transaction, so concurrency and junk output cannot bypass the limit.",
+      "status": "recommended",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-ratelimit",
+      "name": "Per-token and per-address rate limits",
+      "description": "Throttle /content and /journal and cap new tokens per address.",
+      "status": "recommended",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-auth",
+      "name": "Gate server registration",
+      "description": "Require an invite secret or real accounts before any public deployment.",
+      "status": "recommended",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-quota",
+      "name": "Per-user storage quota and entry schema",
+      "description": "Limit entries per user, field lengths and allowed keys; reject unknown fields.",
+      "status": "recommended",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-validatesync",
+      "name": "Validate entries received from the server",
+      "description": "Before merging, check shape, lengths and that url is an https problem route.",
+      "status": "recommended",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-tokenperserver",
+      "name": "Separate token per server origin",
+      "description": "Generate a new token when the server address changes so one server cannot replay it against another.",
+      "status": "recommended",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-deletion",
+      "name": "Export, delete and token recovery",
+      "description": "Offer journal deletion, retention limits and a way to move the token to a new install.",
+      "status": "recommended",
+      "category": "corrective",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"corrective\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-syncconsent",
+      "name": "Separate consent for note sync",
+      "description": "Let the learner sync practice days without attempt text or pasted statements.",
+      "status": "recommended",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "administrative"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-leastpriv",
+      "name": "Least-privilege database role",
+      "description": "Run migrations and seeding with an owner role and the server with select, insert and update only.",
+      "status": "recommended",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-tlsenforce",
+      "name": "Enforce TLS to the database and at the edge",
+      "description": "Fail startup without verified TLS to Postgres; terminate HTTPS in front of the server.",
+      "status": "recommended",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-moderate",
+      "name": "Review and expire generated answers",
+      "description": "Record model and time, allow reporting and purging of bad or injected answers.",
+      "status": "recommended",
+      "category": "corrective",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"corrective\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "administrative"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-logging",
+      "name": "Security logging and spend alerts",
+      "description": "Log request counts, limit hits and errors without bodies or tokens; alert on spend.",
+      "status": "recommended",
+      "category": "detective",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"detective\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-label",
+      "name": "Label AI output as unverified",
+      "description": "Traces carry a visible notice that they are not a real execution.",
+      "status": "implemented",
+      "category": "deterrent",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"deterrent\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "administrative"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-pin",
+      "name": "Lock dependencies and audit them",
+      "description": "package-lock.json exists; add npm ci and npm audit in CI and reconcile the stale pnpm-lock.yaml.",
+      "status": "planned",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-sign",
+      "name": "Publish signed or store-distributed releases",
+      "description": "Publish checksums or ship through the Chrome Web Store instead of an unsigned ZIP.",
+      "status": "recommended",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        }
+      ]
+    },
+    {
+      "bom-ref": "c-device",
+      "name": "Rely on operating system account protection",
+      "description": "Disk encryption and account isolation are the learner's responsibility.",
+      "status": "implemented",
+      "category": "preventive",
+      "properties": [
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "administrative"
+        }
+      ]
+    }
+  ],
+  "threats": {
+    "methodologies": [
+      "STRIDE"
+    ],
+    "threats": [
+      {
+        "bom-ref": "t01",
+        "name": "Prompt injection through problem text",
+        "description": "Instructions hidden in a statement steer the model into wrong or hostile guidance.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "c-sysprompt",
+          "c-caps",
+          "c-textnodes"
+        ],
+        "affectedAssets": [
+          "f03",
+          "a-reader",
+          "a-openai"
+        ]
+      },
+      {
+        "bom-ref": "t02",
+        "name": "Script injection through rendered model or page text",
+        "description": "Markup in model output or page text runs in the extension origin.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "elevation-of-privilege"
+          }
+        ],
+        "mitigations": [
+          "c-textnodes",
+          "c-csp",
+          "c-tracebounds"
+        ],
+        "affectedAssets": [
+          "a-panel"
+        ]
+      },
+      {
+        "bom-ref": "t03",
+        "name": "Codex run used to read local files",
+        "description": "A read-only sandbox still permits reads, so injected instructions could try to surface local data in an answer that is then displayed or sent on.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "information-disclosure"
+          }
+        ],
+        "mitigations": [
+          "c-codexsandbox",
+          "c-sysprompt"
+        ],
+        "affectedAssets": [
+          "a-host",
+          "a-codex",
+          "s-codexauth",
+          "b-native"
+        ]
+      },
+      {
+        "bom-ref": "t04",
+        "name": "Another extension or process drives the native host",
+        "description": "A caller other than LeetNudge uses the learner's Codex allowance.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ],
+        "mitigations": [
+          "c-nativeorigin",
+          "c-device"
+        ],
+        "affectedAssets": [
+          "a-host",
+          "f23"
+        ]
+      },
+      {
+        "bom-ref": "t05",
+        "name": "Native host script replaced in the checkout",
+        "description": "The registered launcher runs a script inside the project folder; changing it gives code execution on the next AI request.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "c-device",
+          "c-sign"
+        ],
+        "affectedAssets": [
+          "a-host",
+          "a-build"
+        ]
+      },
+      {
+        "bom-ref": "t06",
+        "name": "Forged panel message to the service worker",
+        "description": "A page or other extension asks the worker to use keys or change the journal.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ],
+        "mitigations": [
+          "c-sender"
+        ],
+        "affectedAssets": [
+          "a-worker",
+          "f05"
+        ]
+      },
+      {
+        "bom-ref": "t07",
+        "name": "Look-alike URL makes the reader scrape another page",
+        "description": "A spoofed problem site gets its content sent to a provider or server.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ],
+        "mitigations": [
+          "c-url",
+          "c-permission"
+        ],
+        "affectedAssets": [
+          "a-reader",
+          "a-sites"
+        ]
+      },
+      {
+        "bom-ref": "t08",
+        "name": "Learner API key read from the browser",
+        "description": "The billable key is stolen from memory or the profile.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "information-disclosure"
+          }
+        ],
+        "mitigations": [
+          "c-sessionkey",
+          "c-csp",
+          "c-device"
+        ],
+        "affectedAssets": [
+          "s-session",
+          "f10"
+        ]
+      },
+      {
+        "bom-ref": "t09",
+        "name": "Journal and token read from unencrypted local storage",
+        "description": "Anyone with the profile reads notes, code and the sync token.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "information-disclosure"
+          }
+        ],
+        "mitigations": [
+          "c-device"
+        ],
+        "affectedAssets": [
+          "s-local",
+          "f07",
+          "f08"
+        ]
+      },
+      {
+        "bom-ref": "t10",
+        "name": "Private code or data sent to third parties",
+        "description": "Attempts, employer code in pasted statements or interview answers leave the device and are retained by a provider or server.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "information-disclosure"
+          }
+        ],
+        "mitigations": [
+          "c-disclosure",
+          "c-seedfirst",
+          "c-syncconsent"
+        ],
+        "affectedAssets": [
+          "f12",
+          "f21",
+          "f22",
+          "f26",
+          "a-openai",
+          "a-interviewer",
+          "a-learner"
+        ]
+      },
+      {
+        "bom-ref": "t11",
+        "name": "Local process squats on the server port",
+        "description": "With http on localhost the extension cannot verify the server, so whoever holds the port receives the token and whole journal.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ],
+        "mitigations": [
+          "c-localhost",
+          "c-device",
+          "c-auth"
+        ],
+        "affectedAssets": [
+          "a-content-api",
+          "a-journal-api",
+          "b-ext-server"
+        ]
+      },
+      {
+        "bom-ref": "t12",
+        "name": "Hostile server address entered by the learner",
+        "description": "A persuaded learner saves an attacker server that collects notes, statements, code and the token.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "information-disclosure"
+          }
+        ],
+        "mitigations": [
+          "c-https",
+          "c-permission",
+          "c-disclosure",
+          "c-tokenperserver"
+        ],
+        "affectedAssets": [
+          "a-worker",
+          "f14",
+          "a-learner"
+        ]
+      },
+      {
+        "bom-ref": "t13",
+        "name": "Malicious journal entries or content from the server",
+        "description": "Server-supplied entries are merged without client validation and their url becomes a clickable link; content is displayed as guidance.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "c-validatesync",
+          "c-textnodes",
+          "c-tracebounds",
+          "c-csp"
+        ],
+        "affectedAssets": [
+          "f15",
+          "f13",
+          "s-local"
+        ]
+      },
+      {
+        "bom-ref": "t14",
+        "name": "Token replay across servers",
+        "description": "The same token is sent to every configured server, so one can impersonate the install on another.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ],
+        "mitigations": [
+          "c-tokenperserver",
+          "c-tokenhash"
+        ],
+        "affectedAssets": [
+          "s-users",
+          "f18",
+          "s-local"
+        ]
+      },
+      {
+        "bom-ref": "t15",
+        "name": "Stolen or guessed token reads another journal",
+        "description": "The bearer token is the only credential and cannot be revoked or rotated.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ],
+        "mitigations": [
+          "c-tokenhash",
+          "c-tlsenforce",
+          "c-deletion"
+        ],
+        "affectedAssets": [
+          "a-journal-api",
+          "s-journal"
+        ]
+      },
+      {
+        "bom-ref": "t16",
+        "name": "Network interception of sync and content traffic",
+        "description": "A deployment without TLS in front exposes tokens and notes.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "information-disclosure"
+          }
+        ],
+        "mitigations": [
+          "c-https",
+          "c-tlsenforce"
+        ],
+        "affectedAssets": [
+          "f12",
+          "f14",
+          "b-ext-server",
+          "b-internet-server"
+        ]
+      },
+      {
+        "bom-ref": "t17",
+        "name": "Unbounded model spend through failed or rejected generations",
+        "description": "Only stored answers count toward the daily limit. Calls whose output fails trace validation, or errors after generation, cost money and are never counted.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "denial-of-service"
+          }
+        ],
+        "mitigations": [
+          "c-countall",
+          "c-dailylimit",
+          "c-ratelimit",
+          "c-logging"
+        ],
+        "affectedAssets": [
+          "a-content-api",
+          "a-openai",
+          "f21"
+        ]
+      },
+      {
+        "bom-ref": "t18",
+        "name": "Daily limit bypassed by concurrent requests",
+        "description": "The count is checked before generation, so parallel misses all pass the check.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "denial-of-service"
+          }
+        ],
+        "mitigations": [
+          "c-countall",
+          "c-ratelimit"
+        ],
+        "affectedAssets": [
+          "a-content-api",
+          "s-cache"
+        ]
+      },
+      {
+        "bom-ref": "t19",
+        "name": "Server used as a free model proxy",
+        "description": "Anyone can mint a token and steer prompts through title, statement, note and question to get arbitrary completions.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "elevation-of-privilege"
+          }
+        ],
+        "mitigations": [
+          "c-auth",
+          "c-ratelimit",
+          "c-caps",
+          "c-dailylimit"
+        ],
+        "affectedAssets": [
+          "a-content-api",
+          "a-openai"
+        ]
+      },
+      {
+        "bom-ref": "t20",
+        "name": "Daily allowance exhausted for legitimate learners",
+        "description": "One caller consumes the global limit and others get errors for unseeded problems and traces.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "denial-of-service"
+          }
+        ],
+        "mitigations": [
+          "c-ratelimit",
+          "c-seedfirst",
+          "c-localfirst",
+          "c-logging"
+        ],
+        "affectedAssets": [
+          "a-content-api"
+        ]
+      },
+      {
+        "bom-ref": "t21",
+        "name": "Database storage and connection exhaustion",
+        "description": "Unlimited tokens, per-user entries and permanent cache rows grow without bound; the pool has five connections.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "denial-of-service"
+          }
+        ],
+        "mitigations": [
+          "c-bodycap",
+          "c-quota",
+          "c-ratelimit",
+          "c-auth",
+          "c-logged"
+        ],
+        "affectedAssets": [
+          "a-journal-api",
+          "s-journal",
+          "s-users",
+          "s-cache"
+        ]
+      },
+      {
+        "bom-ref": "t22",
+        "name": "Arbitrary fields stored in journal entries",
+        "description": "Only slug, days and updatedAt are checked, so any other content and size is persisted and returned.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "c-quota",
+          "c-bodycap"
+        ],
+        "affectedAssets": [
+          "a-journal-api",
+          "s-journal"
+        ]
+      },
+      {
+        "bom-ref": "t23",
+        "name": "SQL injection",
+        "description": "Crafted slug or entry values alter queries.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "c-sql",
+          "c-leastpriv"
+        ],
+        "affectedAssets": [
+          "s-problems",
+          "s-journal",
+          "a-content-api"
+        ]
+      },
+      {
+        "bom-ref": "t24",
+        "name": "Poisoned shared answer",
+        "description": "A wrong or injected answer is kept forever and served to everyone sending the same input.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "c-cachekey",
+          "c-moderate",
+          "c-tracebounds"
+        ],
+        "affectedAssets": [
+          "s-cache",
+          "f17"
+        ]
+      },
+      {
+        "bom-ref": "t25",
+        "name": "Curriculum or database content altered",
+        "description": "The server owns the schema, so a compromised server or credential can rewrite hints or drop journals.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "c-leastpriv",
+          "c-tlsenforce",
+          "c-logging"
+        ],
+        "affectedAssets": [
+          "s-problems",
+          "s-notes",
+          "b-server-db"
+        ]
+      },
+      {
+        "bom-ref": "t26",
+        "name": "Server secrets disclosed",
+        "description": "Database URL or model key leaks through a commit, backup, log or host compromise.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "information-disclosure"
+          }
+        ],
+        "mitigations": [
+          "c-gitignore",
+          "c-logging",
+          "c-leastpriv"
+        ],
+        "affectedAssets": [
+          "s-env",
+          "f20"
+        ]
+      },
+      {
+        "bom-ref": "t27",
+        "name": "Actions cannot be attributed or investigated",
+        "description": "Only server errors are logged, so abuse and data changes cannot be traced.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "repudiation"
+          }
+        ],
+        "mitigations": [
+          "c-logging"
+        ],
+        "affectedAssets": [
+          "a-content-api",
+          "a-journal-api",
+          "a-worker"
+        ]
+      },
+      {
+        "bom-ref": "t28",
+        "name": "No way to delete synced data or recover a lost token",
+        "description": "Notes persist after uninstall and the operator cannot prove erasure for a learner.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "repudiation"
+          }
+        ],
+        "mitigations": [
+          "c-deletion",
+          "c-disclosure"
+        ],
+        "affectedAssets": [
+          "s-journal",
+          "s-users",
+          "a-learner"
+        ]
+      },
+      {
+        "bom-ref": "t29",
+        "name": "Compromised dependency or build",
+        "description": "A malicious package or script change ships inside the extension or runs on the developer machine.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "c-pin",
+          "c-sign",
+          "c-csp"
+        ],
+        "affectedAssets": [
+          "a-build",
+          "a-site",
+          "b-dist"
+        ]
+      },
+      {
+        "bom-ref": "t30",
+        "name": "Trojaned extension download",
+        "description": "Learners load an unpacked ZIP with no integrity check.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ],
+        "mitigations": [
+          "c-sign"
+        ],
+        "affectedAssets": [
+          "s-zip",
+          "a-site",
+          "a-learner",
+          "f30"
+        ]
+      },
+      {
+        "bom-ref": "t31",
+        "name": "Misleading AI explanation or trace accepted as correct",
+        "description": "A simulated trace or assessment is wrong and teaches the wrong idea.",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "c-label",
+          "c-seedfirst",
+          "c-moderate"
+        ],
+        "affectedAssets": [
+          "a-panel",
+          "a-interviewer",
+          "f02",
+          "f27"
+        ]
+      }
+    ],
+    "scenarios": [
+      {
+        "bom-ref": "sc-t01",
+        "name": "Prompt injection through problem text: attack path",
+        "description": "A crafted statement tells the model to ignore its task; the learner reads the result as coaching.",
+        "threats": [
+          "t01"
+        ],
+        "affectedAssets": [
+          "f03",
+          "a-reader",
+          "a-openai"
+        ],
+        "actor": "x-page",
+        "accessLevel": "external",
+        "intent": "opportunistic",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t02",
+        "name": "Script injection through rendered model or page text: attack path",
+        "description": "Model output carries an image or script tag hoping it is parsed as HTML.",
+        "threats": [
+          "t02"
+        ],
+        "affectedAssets": [
+          "a-panel"
+        ],
+        "actor": "x-page",
+        "accessLevel": "external",
+        "intent": "opportunistic",
+        "riskScore": {
+          "level": "low"
+        }
+      },
+      {
+        "bom-ref": "sc-t03",
+        "name": "Codex run used to read local files: attack path",
+        "description": "Injected statement asks Codex to include the contents of files under the home directory in its hint.",
+        "threats": [
+          "t03"
+        ],
+        "affectedAssets": [
+          "a-host",
+          "a-codex",
+          "s-codexauth",
+          "b-native"
+        ],
+        "actor": "x-page",
+        "accessLevel": "external",
+        "intent": "opportunistic",
+        "riskScore": {
+          "level": "high"
+        }
+      },
+      {
+        "bom-ref": "sc-t04",
+        "name": "Another extension or process drives the native host: attack path",
+        "description": "Local software executes the launcher directly and pipes a message to it.",
+        "threats": [
+          "t04"
+        ],
+        "affectedAssets": [
+          "a-host",
+          "f23"
+        ],
+        "actor": "x-local",
+        "accessLevel": "internal",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t05",
+        "name": "Native host script replaced in the checkout: attack path",
+        "description": "Malware or a hostile pull edits scripts/coach-host.mjs.",
+        "threats": [
+          "t05"
+        ],
+        "affectedAssets": [
+          "a-host",
+          "a-build"
+        ],
+        "actor": "x-local",
+        "accessLevel": "internal",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "high"
+        }
+      },
+      {
+        "bom-ref": "sc-t06",
+        "name": "Forged panel message to the service worker: attack path",
+        "description": "A runtime message is sent with a record or hint type.",
+        "threats": [
+          "t06"
+        ],
+        "affectedAssets": [
+          "a-worker",
+          "f05"
+        ],
+        "actor": "x-page",
+        "accessLevel": "external",
+        "intent": "opportunistic",
+        "riskScore": {
+          "level": "low"
+        }
+      },
+      {
+        "bom-ref": "sc-t07",
+        "name": "Look-alike URL makes the reader scrape another page: attack path",
+        "description": "A look-alike host copies a problem path.",
+        "threats": [
+          "t07"
+        ],
+        "affectedAssets": [
+          "a-reader",
+          "a-sites"
+        ],
+        "actor": "x-page",
+        "accessLevel": "external",
+        "intent": "opportunistic",
+        "riskScore": {
+          "level": "low"
+        }
+      },
+      {
+        "bom-ref": "sc-t08",
+        "name": "Learner API key read from the browser: attack path",
+        "description": "Malware with profile access inspects extension storage during a session.",
+        "threats": [
+          "t08"
+        ],
+        "affectedAssets": [
+          "s-session",
+          "f10"
+        ],
+        "actor": "x-local",
+        "accessLevel": "internal",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t09",
+        "name": "Journal and token read from unencrypted local storage: attack path",
+        "description": "A shared or stolen computer exposes the Chrome profile.",
+        "threats": [
+          "t09"
+        ],
+        "affectedAssets": [
+          "s-local",
+          "f07",
+          "f08"
+        ],
+        "actor": "x-local",
+        "accessLevel": "physical",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t10",
+        "name": "Private code or data sent to third parties: attack path",
+        "description": "The learner pastes confidential material and asks for a review or trace.",
+        "threats": [
+          "t10"
+        ],
+        "affectedAssets": [
+          "f12",
+          "f21",
+          "f22",
+          "f26",
+          "a-openai",
+          "a-interviewer",
+          "a-learner"
+        ],
+        "actor": "x-insider",
+        "accessLevel": "external",
+        "intent": "opportunistic",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t11",
+        "name": "Local process squats on the server port: attack path",
+        "description": "The real server is stopped and another process listens on 8787.",
+        "threats": [
+          "t11"
+        ],
+        "affectedAssets": [
+          "a-content-api",
+          "a-journal-api",
+          "b-ext-server"
+        ],
+        "actor": "x-local",
+        "accessLevel": "internal",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "high"
+        }
+      },
+      {
+        "bom-ref": "sc-t12",
+        "name": "Hostile server address entered by the learner: attack path",
+        "description": "A shared setup guide tells users to enter a third-party address.",
+        "threats": [
+          "t12"
+        ],
+        "affectedAssets": [
+          "a-worker",
+          "f14",
+          "a-learner"
+        ],
+        "actor": "x-server",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "high"
+        }
+      },
+      {
+        "bom-ref": "sc-t13",
+        "name": "Malicious journal entries or content from the server: attack path",
+        "description": "The server returns entries whose url points to a phishing page.",
+        "threats": [
+          "t13"
+        ],
+        "affectedAssets": [
+          "f15",
+          "f13",
+          "s-local"
+        ],
+        "actor": "x-server",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t14",
+        "name": "Token replay across servers: attack path",
+        "description": "The learner switches from a third-party server to their own.",
+        "threats": [
+          "t14"
+        ],
+        "affectedAssets": [
+          "s-users",
+          "f18",
+          "s-local"
+        ],
+        "actor": "x-server",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t15",
+        "name": "Stolen or guessed token reads another journal: attack path",
+        "description": "A token captured from logs, a proxy or a profile copy is replayed.",
+        "threats": [
+          "t15"
+        ],
+        "affectedAssets": [
+          "a-journal-api",
+          "s-journal"
+        ],
+        "actor": "x-remote",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t16",
+        "name": "Network interception of sync and content traffic: attack path",
+        "description": "The server is exposed with HOST=0.0.0.0 and reached through a proxy that accepts plain HTTP.",
+        "threats": [
+          "t16"
+        ],
+        "affectedAssets": [
+          "f12",
+          "f14",
+          "b-ext-server",
+          "b-internet-server"
+        ],
+        "actor": "x-remote",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t17",
+        "name": "Unbounded model spend through failed or rejected generations: attack path",
+        "description": "Send trace requests whose note asks the model for plain prose; repeat indefinitely.",
+        "threats": [
+          "t17"
+        ],
+        "affectedAssets": [
+          "a-content-api",
+          "a-openai",
+          "f21"
+        ],
+        "actor": "x-abuser",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "high"
+        }
+      },
+      {
+        "bom-ref": "sc-t18",
+        "name": "Daily limit bypassed by concurrent requests: attack path",
+        "description": "Hundreds of distinct requests are sent at once.",
+        "threats": [
+          "t18"
+        ],
+        "affectedAssets": [
+          "a-content-api",
+          "s-cache"
+        ],
+        "actor": "x-abuser",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t19",
+        "name": "Server used as a free model proxy: attack path",
+        "description": "A script uses /content as a general chat endpoint.",
+        "threats": [
+          "t19"
+        ],
+        "affectedAssets": [
+          "a-content-api",
+          "a-openai"
+        ],
+        "actor": "x-abuser",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t20",
+        "name": "Daily allowance exhausted for legitimate learners: attack path",
+        "description": "A burst of unique statements fills the 24 hour quota.",
+        "threats": [
+          "t20"
+        ],
+        "affectedAssets": [
+          "a-content-api"
+        ],
+        "actor": "x-abuser",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t21",
+        "name": "Database storage and connection exhaustion: attack path",
+        "description": "Random tokens each upload megabytes of journal entries.",
+        "threats": [
+          "t21"
+        ],
+        "affectedAssets": [
+          "a-journal-api",
+          "s-journal",
+          "s-users",
+          "s-cache"
+        ],
+        "actor": "x-remote",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t22",
+        "name": "Arbitrary fields stored in journal entries: attack path",
+        "description": "An entry carries large extra properties.",
+        "threats": [
+          "t22"
+        ],
+        "affectedAssets": [
+          "a-journal-api",
+          "s-journal"
+        ],
+        "actor": "x-remote",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "low"
+        }
+      },
+      {
+        "bom-ref": "sc-t23",
+        "name": "SQL injection: attack path",
+        "description": "A slug containing SQL syntax is submitted.",
+        "threats": [
+          "t23"
+        ],
+        "affectedAssets": [
+          "s-problems",
+          "s-journal",
+          "a-content-api"
+        ],
+        "actor": "x-remote",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "low"
+        }
+      },
+      {
+        "bom-ref": "sc-t24",
+        "name": "Poisoned shared answer: attack path",
+        "description": "A statement copied from a popular page carries hidden instructions; its first generation is stored.",
+        "threats": [
+          "t24"
+        ],
+        "affectedAssets": [
+          "s-cache",
+          "f17"
+        ],
+        "actor": "x-abuser",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t25",
+        "name": "Curriculum or database content altered: attack path",
+        "description": "Leaked DATABASE_URL is used to update the problems table.",
+        "threats": [
+          "t25"
+        ],
+        "affectedAssets": [
+          "s-problems",
+          "s-notes",
+          "b-server-db"
+        ],
+        "actor": "x-insider",
+        "accessLevel": "privileged",
+        "intent": "opportunistic",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t26",
+        "name": "Server secrets disclosed: attack path",
+        "description": ".env is copied into an image or shared folder.",
+        "threats": [
+          "t26"
+        ],
+        "affectedAssets": [
+          "s-env",
+          "f20"
+        ],
+        "actor": "x-insider",
+        "accessLevel": "internal",
+        "intent": "opportunistic",
+        "riskScore": {
+          "level": "high"
+        }
+      },
+      {
+        "bom-ref": "sc-t27",
+        "name": "Actions cannot be attributed or investigated: attack path",
+        "description": "A journal is overwritten and there is no record of when or from where.",
+        "threats": [
+          "t27"
+        ],
+        "affectedAssets": [
+          "a-content-api",
+          "a-journal-api",
+          "a-worker"
+        ],
+        "actor": "x-abuser",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "low"
+        }
+      },
+      {
+        "bom-ref": "sc-t28",
+        "name": "No way to delete synced data or recover a lost token: attack path",
+        "description": "A learner asks for removal of confidential code synced by mistake.",
+        "threats": [
+          "t28"
+        ],
+        "affectedAssets": [
+          "s-journal",
+          "s-users",
+          "a-learner"
+        ],
+        "actor": "x-insider",
+        "accessLevel": "internal",
+        "intent": "opportunistic",
+        "riskScore": {
+          "level": "medium"
+        }
+      },
+      {
+        "bom-ref": "sc-t29",
+        "name": "Compromised dependency or build: attack path",
+        "description": "A compromised release of pg, gsap, lenis, fflate, playwright or a font package is installed.",
+        "threats": [
+          "t29"
+        ],
+        "affectedAssets": [
+          "a-build",
+          "a-site",
+          "b-dist"
+        ],
+        "actor": "x-supply",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "high"
+        }
+      },
+      {
+        "bom-ref": "sc-t30",
+        "name": "Trojaned extension download: attack path",
+        "description": "A mirror or compromised host serves a modified archive with the same name.",
+        "threats": [
+          "t30"
+        ],
+        "affectedAssets": [
+          "s-zip",
+          "a-site",
+          "a-learner",
+          "f30"
+        ],
+        "actor": "x-supply",
+        "accessLevel": "external",
+        "intent": "targeted",
+        "riskScore": {
+          "level": "high"
+        }
+      },
+      {
+        "bom-ref": "sc-t31",
+        "name": "Misleading AI explanation or trace accepted as correct: attack path",
+        "description": "The model narrates an execution the code would not perform.",
+        "threats": [
+          "t31"
+        ],
+        "affectedAssets": [
+          "a-panel",
+          "a-interviewer",
+          "f02",
+          "f27"
+        ],
+        "actor": "x-page",
+        "accessLevel": "external",
+        "intent": "opportunistic",
+        "riskScore": {
+          "level": "low"
+        }
+      }
+    ],
+    "abuseCases": [
+      {
+        "bom-ref": "ab1",
+        "name": "Drain the operator's model budget",
+        "abuser": "x-abuser",
+        "preconditions": [
+          "Server with OPENAI_API_KEY is reachable."
+        ],
+        "mainFlow": [
+          {
+            "number": 1,
+            "description": "Mint any 64 hex character token."
+          },
+          {
+            "number": 2,
+            "description": "Request a trace with a note asking for prose instead of JSON."
+          },
+          {
+            "number": 3,
+            "description": "The server pays for the call, rejects the answer and records nothing."
+          },
+          {
+            "number": 4,
+            "description": "Repeat in parallel."
+          }
+        ],
+        "targets": [
+          "a-content-api",
+          "a-openai"
+        ],
+        "realizes": [
+          "t17",
+          "t18"
+        ],
+        "detectionOpportunities": [
+          "Provider usage rising while llm_cache does not grow."
+        ]
+      },
+      {
+        "bom-ref": "ab2",
+        "name": "Harvest a journal through a port squat",
+        "abuser": "x-local",
+        "preconditions": [
+          "Learner configured http://localhost:8787 and the server is stopped."
+        ],
+        "mainFlow": [
+          {
+            "number": 1,
+            "description": "Listen on port 8787."
+          },
+          {
+            "number": 2,
+            "description": "Wait for the panel to open and sync."
+          },
+          {
+            "number": 3,
+            "description": "Record the bearer token and every journal entry."
+          }
+        ],
+        "targets": [
+          "a-worker",
+          "s-local"
+        ],
+        "realizes": [
+          "t11"
+        ],
+        "detectionOpportunities": [
+          "Unexpected process listening on the server port."
+        ]
+      },
+      {
+        "bom-ref": "ab3",
+        "name": "Exfiltrate local data through coaching",
+        "abuser": "x-page",
+        "preconditions": [
+          "Learner uses the Codex provider."
+        ],
+        "mainFlow": [
+          {
+            "number": 1,
+            "description": "Publish a problem statement with hidden instructions."
+          },
+          {
+            "number": 2,
+            "description": "Learner asks for an explanation."
+          },
+          {
+            "number": 3,
+            "description": "Codex reads a local file and quotes it in the answer."
+          }
+        ],
+        "targets": [
+          "a-codex",
+          "s-codexauth"
+        ],
+        "realizes": [
+          "t01",
+          "t03"
+        ],
+        "detectionOpportunities": [
+          "Answers containing paths or file contents."
+        ]
+      }
+    ]
+  },
+  "risks": {
+    "risks": [
+      {
+        "bom-ref": "r-spend",
+        "name": "Runaway or abused model spend",
+        "statement": "A reachable server with a key can be made to spend without effective limit, because uncounted calls and concurrency bypass the cap.",
+        "status": "identified",
+        "domains": [
+          {
+            "type": "financial"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "high"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "high"
+          }
+        },
+        "relatedThreats": [
+          "sc-t17",
+          "sc-t18",
+          "sc-t19"
+        ],
+        "relatedBusinessObjectives": [
+          "o-cost"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-spend-resp",
+            "strategy": "reduce",
+            "description": "Count every call atomically, rate limit and gate registration before any public deployment.",
+            "status": "planned",
+            "controls": [
+              "c-countall",
+              "c-dailylimit",
+              "c-ratelimit",
+              "c-logging",
+              "c-auth",
+              "c-caps"
+            ]
+          }
+        ]
+      },
+      {
+        "bom-ref": "r-host",
+        "name": "Compromise of the learner's machine through the Codex bridge",
+        "statement": "The native bridge connects web-derived text to a local tool that can read files and runs a script from the checkout.",
+        "status": "identified",
+        "domains": [
+          {
+            "type": "security"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "high"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "relatedThreats": [
+          "sc-t03",
+          "sc-t04",
+          "sc-t05"
+        ],
+        "relatedBusinessObjectives": [
+          "o-device"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-host-resp",
+            "strategy": "reduce",
+            "description": "Keep the sandbox flags, test them on each Codex upgrade and install the host from a protected location.",
+            "status": "planned",
+            "controls": [
+              "c-codexsandbox",
+              "c-sysprompt",
+              "c-nativeorigin",
+              "c-device",
+              "c-sign"
+            ]
+          }
+        ]
+      },
+      {
+        "bom-ref": "r-rogue",
+        "name": "Journal theft or manipulation by a rogue server",
+        "statement": "The extension trusts whatever answers at the configured address with its token, notes and displayed content.",
+        "status": "identified",
+        "domains": [
+          {
+            "type": "privacy"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "high"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "relatedThreats": [
+          "sc-t11",
+          "sc-t12",
+          "sc-t13",
+          "sc-t14"
+        ],
+        "relatedBusinessObjectives": [
+          "o-privacy"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-rogue-resp",
+            "strategy": "reduce",
+            "description": "Use per-server tokens and validate everything received.",
+            "status": "planned",
+            "controls": [
+              "c-localhost",
+              "c-device",
+              "c-auth",
+              "c-https",
+              "c-permission",
+              "c-disclosure",
+              "c-tokenperserver",
+              "c-validatesync",
+              "c-textnodes",
+              "c-tracebounds",
+              "c-csp",
+              "c-tokenhash"
+            ]
+          }
+        ]
+      },
+      {
+        "bom-ref": "r-journal",
+        "name": "Unauthorised access to synced journals",
+        "statement": "A bearer token with no rotation protects all synced data.",
+        "status": "identified",
+        "domains": [
+          {
+            "type": "privacy"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "relatedThreats": [
+          "sc-t15",
+          "sc-t16",
+          "sc-t22"
+        ],
+        "relatedBusinessObjectives": [
+          "o-privacy"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-journal-resp",
+            "strategy": "reduce",
+            "description": "Require TLS and add revocation, export and deletion.",
+            "status": "planned",
+            "controls": [
+              "c-tokenhash",
+              "c-tlsenforce",
+              "c-deletion",
+              "c-https",
+              "c-quota",
+              "c-bodycap"
+            ]
+          }
+        ]
+      },
+      {
+        "bom-ref": "r-privacy",
+        "name": "Personal or employer data leaves the learner's control",
+        "statement": "Confidential material can be sent to providers and kept by the server with no deletion path.",
+        "status": "identified",
+        "domains": [
+          {
+            "type": "compliance"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "relatedThreats": [
+          "sc-t10",
+          "sc-t28"
+        ],
+        "relatedBusinessObjectives": [
+          "o-privacy"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-privacy-resp",
+            "strategy": "reduce",
+            "description": "Add separate sync consent, retention limits and deletion.",
+            "status": "planned",
+            "controls": [
+              "c-disclosure",
+              "c-seedfirst",
+              "c-syncconsent",
+              "c-deletion"
+            ]
+          }
+        ]
+      },
+      {
+        "bom-ref": "r-device",
+        "name": "Secrets exposed on the learner's device",
+        "statement": "Local storage is readable by anyone who controls the device profile.",
+        "status": "accepted",
+        "domains": [
+          {
+            "type": "security"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "low"
+          }
+        },
+        "relatedThreats": [
+          "sc-t08",
+          "sc-t09"
+        ],
+        "relatedBusinessObjectives": [
+          "o-privacy"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-device-resp",
+            "strategy": "accept",
+            "description": "Accept: depends on operating system protection.",
+            "status": "implemented",
+            "controls": [
+              "c-sessionkey",
+              "c-csp",
+              "c-device"
+            ]
+          }
+        ]
+      },
+      {
+        "bom-ref": "r-ai",
+        "name": "Manipulated or wrong coaching",
+        "statement": "Injection or model error produces bad guidance that may be cached for others.",
+        "status": "identified",
+        "domains": [
+          {
+            "type": "reputational"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "relatedThreats": [
+          "sc-t01",
+          "sc-t24",
+          "sc-t31"
+        ],
+        "relatedBusinessObjectives": [
+          "o-trust"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-ai-resp",
+            "strategy": "reduce",
+            "description": "Allow reporting and purging of generated answers.",
+            "status": "planned",
+            "controls": [
+              "c-sysprompt",
+              "c-caps",
+              "c-textnodes",
+              "c-cachekey",
+              "c-moderate",
+              "c-tracebounds",
+              "c-label",
+              "c-seedfirst"
+            ]
+          }
+        ]
+      },
+      {
+        "bom-ref": "r-render",
+        "name": "Extension origin abuse from web content",
+        "statement": "Untrusted content could try to gain extension privileges; current output handling and origin checks prevent it.",
+        "status": "mitigated",
+        "domains": [
+          {
+            "type": "security"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "low"
+          }
+        },
+        "relatedThreats": [
+          "sc-t02",
+          "sc-t06",
+          "sc-t07"
+        ],
+        "relatedBusinessObjectives": [
+          "o-device"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-render-resp",
+            "strategy": "reduce",
+            "description": "Keep text-node rendering and sender checks, and cover them in tests.",
+            "status": "implemented",
+            "controls": [
+              "c-textnodes",
+              "c-csp",
+              "c-tracebounds",
+              "c-sender",
+              "c-url",
+              "c-permission"
+            ]
+          }
+        ]
+      },
+      {
+        "bom-ref": "r-avail",
+        "name": "Server unavailable or unaccountable",
+        "statement": "Anonymous callers can exhaust quota, storage or connections without being identified.",
+        "status": "identified",
+        "domains": [
+          {
+            "type": "operational"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "relatedThreats": [
+          "sc-t20",
+          "sc-t21",
+          "sc-t27"
+        ],
+        "relatedBusinessObjectives": [
+          "o-avail"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-avail-resp",
+            "strategy": "reduce",
+            "description": "Add quotas, rate limits and security logging.",
+            "status": "planned",
+            "controls": [
+              "c-ratelimit",
+              "c-seedfirst",
+              "c-localfirst",
+              "c-logging",
+              "c-bodycap",
+              "c-quota",
+              "c-auth",
+              "c-logged"
+            ]
+          }
+        ]
+      },
+      {
+        "bom-ref": "r-db",
+        "name": "Database or secret compromise",
+        "statement": "One credential grants schema ownership over all content and journals.",
+        "status": "identified",
+        "domains": [
+          {
+            "type": "security"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "high"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "relatedThreats": [
+          "sc-t23",
+          "sc-t25",
+          "sc-t26"
+        ],
+        "relatedBusinessObjectives": [
+          "o-privacy"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-db-resp",
+            "strategy": "reduce",
+            "description": "Split roles, enforce TLS and keep secrets in a secret manager.",
+            "status": "planned",
+            "controls": [
+              "c-sql",
+              "c-leastpriv",
+              "c-tlsenforce",
+              "c-logging",
+              "c-gitignore"
+            ]
+          }
+        ]
+      },
+      {
+        "bom-ref": "r-supply",
+        "name": "Malicious code reaches learners or developers",
+        "statement": "Unsigned distribution and third-party packages allow tampered code to run.",
+        "status": "identified",
+        "domains": [
+          {
+            "type": "supply-chain"
+          }
+        ],
+        "inherentRisk": {
+          "score": {
+            "level": "high"
+          }
+        },
+        "residualRisk": {
+          "score": {
+            "level": "medium"
+          }
+        },
+        "relatedThreats": [
+          "sc-t29",
+          "sc-t30"
+        ],
+        "relatedBusinessObjectives": [
+          "o-device"
+        ],
+        "responses": [
+          {
+            "bom-ref": "r-supply-resp",
+            "strategy": "reduce",
+            "description": "Audit dependencies in CI and distribute signed releases.",
+            "status": "planned",
+            "controls": [
+              "c-pin",
+              "c-sign",
+              "c-csp"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "definitions": {
+    "businessObjectives": [
+      {
+        "bom-ref": "o-privacy",
+        "name": "Keep learners' notes, code and keys private",
+        "criticality": "high"
+      },
+      {
+        "bom-ref": "o-device",
+        "name": "Never weaken the security of the learner's machine",
+        "criticality": "critical"
+      },
+      {
+        "bom-ref": "o-cost",
+        "name": "Keep model spend bounded and predictable",
+        "criticality": "high"
+      },
+      {
+        "bom-ref": "o-trust",
+        "name": "Give guidance learners can trust",
+        "criticality": "moderate"
+      },
+      {
+        "bom-ref": "o-avail",
+        "name": "Keep practice usable, offline included",
+        "criticality": "moderate"
+      }
+    ]
+  }
+}

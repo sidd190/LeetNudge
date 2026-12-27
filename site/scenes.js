@@ -346,6 +346,8 @@ export function spawn(canvas, label, slugs, pick) {
     return lines;
   }
   function layout() {
+    canvas.parentElement.style.height = "";
+    height = canvas.parentElement.clientHeight;
     const byTopic = Map.groupBy(rows, ([, topic]) => topic);
     c.font = "650 12px Man, sans-serif";
     // Largest spacing whose clusters still fit the canvas.
@@ -388,7 +390,14 @@ export function spawn(canvas, label, slugs, pick) {
         }
         break;
       }
+      // Even the smallest eggs overflow: make the nursery taller.
+      if (size === 8) canvas.parentElement.style.height = (height = Math.ceil(y + 16)) + "px";
     }
+    const ratio = Math.min(devicePixelRatio, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.imageSmoothingEnabled = false;
     const placed = new Set();
     for (const g of groups)
       g.items.forEach(([slug], i) => {
@@ -409,13 +418,7 @@ export function spawn(canvas, label, slugs, pick) {
     if (calm) for (const e of eggs.values()) [e.x, e.y] = [e.tx, e.ty];
   }
   function build() {
-    const ratio = Math.min(devicePixelRatio, 2);
     width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
-    c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    c.imageSmoothingEnabled = false;
     layout();
   }
   function closest() {
@@ -452,11 +455,7 @@ export function spawn(canvas, label, slugs, pick) {
         e.x += e.vx;
         e.y += e.vy;
       }
-      if (!e.in) {
-        c.fillStyle = "#eaffff99";
-        c.fillRect(Math.round(e.x), Math.round(e.y), 3, 3);
-        continue;
-      }
+      if (!e.in) continue;
       const mine = e.slug === chosen;
       if (opened.has(e.slug) && !mine) {
         // Opened problems hatch.

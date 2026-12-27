@@ -22,6 +22,7 @@ const staticSite = new Set([
   "_trace/hint-library.js",
   "_trace/course.js",
   "_trace/catalog.js",
+  "_trace/notes.js",
   "_trace/pond.js",
   "LeetNudge.zip",
 ]);
@@ -170,14 +171,9 @@ try {
     ["neetcode150", 150],
   ]) {
     await panel.locator("#sheet").selectOption(key);
-    assert.equal(await panel.locator("#topics a").count(), count);
+    assert.equal(await panel.locator("#topics a").count(), 10);
+    assert.equal(await panel.locator("#page-info").textContent(), "1–10 of " + count);
   }
-  await panel.locator("#platform").selectOption("native");
-  assert.equal(
-    await panel.locator("#topics a").first().getAttribute("href"),
-    "https://neetcode.io/problems/duplicate-integer/question",
-  );
-  await panel.locator("#platform").selectOption("lc");
   await panel.locator("#search").fill("two sum");
   assert.equal(await panel.locator("#topics a").count(), 2);
   await panel.locator("#search").fill("");

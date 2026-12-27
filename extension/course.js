@@ -362,12 +362,13 @@ for (const [topic, cue, rows] of modules) {
 }
 
 import { catalog, sheets } from "./catalog.js";
+import { notes } from "./notes.js";
 export { sheets };
 export const articles = new Map();
 for (const [slug, [title, difficulty, concept, example, plan, article]] of catalog) {
   const worked = course.get(slug);
-  const trace = "Try " + example + ". What changes after each step?";
-  const hints = worked?.hints ?? ["Think about " + concept.toLowerCase() + ".", trace, plan];
+  const [notice, trace, why, cost] = notes.get(slug) ?? [];
+  const hints = worked?.hints ?? [notice, trace, plan];
   const url = article || "https://leetcode.com/problems/" + slug + "/";
   if (article) articles.set(new URL(article).pathname, slug);
   course.set(slug, {
@@ -379,7 +380,7 @@ for (const [slug, [title, difficulty, concept, example, plan, article]] of catal
     plan,
     url,
     hints,
-    explanation: worked?.explanation ?? [concept, trace, plan].join("\n\n"),
+    explanation: worked?.explanation ?? [concept, trace, plan, why, cost].join("\n\n"),
   });
 }
 

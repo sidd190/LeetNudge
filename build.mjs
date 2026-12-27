@@ -12,7 +12,7 @@ for (const folder of ["extension", "site"]) {
   await cp(folder, "dist/" + folder, { recursive: true });
 }
 await mkdir("dist/site/_trace", { recursive: true });
-for (const asset of ["trace.js", "trace-view.js", "trace.css", "hint-library.js","course.js","catalog.js","pond.js"]) {
+for (const asset of ["trace.js", "trace-view.js", "trace.css", "hint-library.js","course.js","catalog.js","notes.js","pond.js"]) {
   await cp("extension/" + asset, "dist/site/_trace/" + asset);
 }
 console.log(`Built LeetNudge ${manifest.version} into dist/extension and dist/site.`);
